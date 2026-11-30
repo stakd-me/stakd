@@ -10,6 +10,7 @@ import { Copy, Minus, Package, Pencil, Plus } from "lucide-react";
 import { PriceFlash } from "@/components/ui/price-flash";
 import type { BreakdownItem } from "@/components/portfolio/types";
 import { usePrivacy } from "@/hooks/use-privacy";
+import { assetHref } from "@/lib/services/asset-detail";
 
 type HoldingActionType = "buy" | "sell";
 
@@ -100,7 +101,11 @@ export function HoldingsSection({
                     {/* Header: token + holdings value */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-body font-semibold text-text-primary">{item.symbol}</p>
+                        <p className="text-body font-semibold text-text-primary">
+                          <Link href={assetHref(item.symbol, item.coingeckoId)} className="hover:text-accent hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                            {item.symbol}
+                          </Link>
+                        </p>
                         <p className="truncate text-caption text-text-muted">
                           {item.tokenName}
                         </p>
@@ -275,7 +280,9 @@ export function HoldingsSection({
                       <Fragment key={holdingKey}>
                         <tr className="font-mono tabular text-text-secondary">
                           <th scope="row" className="py-2.5 pr-4 text-left font-sans text-body font-semibold text-text-primary">
-                            {item.symbol}
+                            <Link href={assetHref(item.symbol, item.coingeckoId)} className="hover:text-accent hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                              {item.symbol}
+                            </Link>
                           </th>
                           {/* Price + 24h change */}
                           <td className="py-3 pr-4 text-right">

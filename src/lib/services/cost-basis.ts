@@ -64,8 +64,26 @@ export interface RealizedEvent {
   isSettlement: boolean;
 }
 
+/** The position right after one transaction, for a per-asset ledger view. */
+export interface CostBasisStep {
+  /** Balance-impact id (a settlement leg is `<txId>:settlement`). */
+  id: string;
+  sourceTransactionId: string;
+  key: string;
+  date: string;
+  type: BalanceImpactTransaction["type"];
+  quantity: number;
+  qtyAfter: number;
+  avgCostAfter: number;
+  /** Set on sells of non-stablecoins. */
+  realizedPL: number | null;
+  isSettlement: boolean;
+}
+
 export interface CostBasisResult {
   ledgers: Map<string, CostBasisLedger>;
+  /** One entry per balance-impact transaction, in processing order. */
+  steps: CostBasisStep[];
   /** Realized sells in date order; stablecoin legs are left out. */
   events: RealizedEvent[];
 }
@@ -96,6 +114,7 @@ export function runCostBasis(
 ): CostBasisResult {
   const ledgers = new Map<string, CostBasisLedger>();
   const events: RealizedEvent[] = [];
+  const steps: CostBasisStep[] = [];
   const sorted = [...transactions].sort(compareTx);
 
   for (const tx of sorted) {
@@ -129,6 +148,20 @@ export function runCostBasis(
     const fee = toSafeNumber(tx.fee || "0");
     const isStablecoin = stablecoinSymbols.has(tx.tokenSymbol.toUpperCase());
     l.totalFees += fee;
+    const ledger = l;
+    const record = (realizedPL: number | null) =>
+      steps.push({
+        id: tx.id,
+        sourceTransactionId: tx.sourceTransactionId,
+        key,
+        date: tx.transactedAt,
+        type: tx.type,
+        quantity: qty,
+        qtyAfter: ledger.qty,
+        avgCostAfter: isStablecoin ? 1 : averageCost(ledger),
+        realizedPL,
+        isSettlement: tx.isSettlement,
+      });
 
     if (tx.type === "buy") {
       l.qty += qty;
@@ -137,6 +170,7 @@ export function runCostBasis(
       l.buyQty += qty;
       l.totalBuyCost += cost + fee;
       l.totalInvested += cost + fee;
+      record(null);
       continue;
     }
 
@@ -152,6 +186,7 @@ export function runCostBasis(
         l.pool += tx.costBasisUsd;
         l.totalInvested += tx.costBasisUsd;
       }
+      record(null);
       continue;
     }
 
@@ -169,13 +204,17 @@ export function runCostBasis(
 
     if (tx.type === "send") {
       l.sendQty += qty;
+      record(null);
       continue;
     }
 
     const proceeds = cost - fee;
     l.sellQty += qty;
     l.totalSellRevenue += proceeds;
-    if (isStablecoin) continue;
+    if (isStablecoin) {
+      record(null);
+      continue;
+    }
 
     const costBasis = qty * avg;
     const pl = proceeds - costBasis;
@@ -190,7 +229,8 @@ export function runCostBasis(
       pl,
       isSettlement: tx.isSettlement,
     });
+    record(pl);
   }
 
-  return { ledgers, events };
+  return { ledgers, events, steps };
 }

@@ -193,3 +193,17 @@ describe("computeDayChange", () => {
     expect(up.changePercent).toBeCloseTo(10, 10);
   });
 });
+
+describe("cost-basis steps", () => {
+  it("records the position after every transaction", () => {
+    const result = run([tx("buy", 1, 100, 1), tx("buy", 1, 200, 2), tx("sell", 1, 180, 3), tx("send", 1, 0, 4)]);
+    expect(
+      result.steps.map((s) => [s.type, s.qtyAfter, s.avgCostAfter, s.realizedPL])
+    ).toEqual([
+      ["buy", 1, 100, null],
+      ["buy", 2, 150, null],
+      ["sell", 1, 150, 30],
+      ["send", 0, 0, null],
+    ]);
+  });
+});

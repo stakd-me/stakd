@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
+import { assetHref } from "@/lib/services/asset-detail";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePrivacy } from "@/hooks/use-privacy";
@@ -46,7 +48,9 @@ export function HoldingsTable({ rows, holdZone, showTargets }: HoldingsTableProp
         cell: (row) => (
           <span className="flex items-center gap-2.5">
             <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: row.swatch }} aria-hidden="true" />
-            <span>{row.symbol}</span>
+            <Link href={assetHref(row.symbol, row.coingeckoId)} className="hover:text-accent hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              {row.symbol}
+            </Link>
             <span className="hidden truncate text-caption font-normal text-text-muted lg:inline">{row.tokenName}</span>
           </span>
         ),
