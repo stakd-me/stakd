@@ -24,6 +24,11 @@ export interface DashboardAlert {
   severity: DashboardAlertSeverity;
   type: DashboardAlertType;
   smartHint?: string; // profit/loss-aware suggestion
+  /** Deviation alerts only: the figures behind the alert. */
+  currentPercent?: number;
+  targetPercent?: number;
+  action?: "buy" | "sell";
+  amountUsd?: number;
 }
 
 interface BreakdownLike {
@@ -148,6 +153,10 @@ export function useDashboardAlerts({
           severity,
           type: "deviation" as const,
           smartHint,
+          currentPercent: suggestion.currentPercent,
+          targetPercent: suggestion.targetPercent,
+          action: suggestion.action as "buy" | "sell",
+          amountUsd: suggestion.amount,
         };
       });
   }, [strategyOutput, holdZonePercent, holdingPLMap, marketPhase, t]);
@@ -245,5 +254,20 @@ export function useDashboardAlerts({
       );
   }, [alerts]);
 
-  return { alerts, mergedAlertBadges };
+  /** Target share per symbol (upper-case), for drift columns. */
+  const targetBySymbol = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const suggestion of strategyOutput?.suggestions ?? []) {
+      if (suggestion.isUntargeted) continue;
+      map.set(suggestion.tokenSymbol.toUpperCase(), suggestion.targetPercent);
+    }
+    return map;
+  }, [strategyOutput]);
+
+  return {
+    alerts,
+    mergedAlertBadges,
+    targetBySymbol,
+    concentrationThresholdPercent,
+  };
 }

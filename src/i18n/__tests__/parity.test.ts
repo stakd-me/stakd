@@ -35,8 +35,8 @@ const dictionaries = Object.fromEntries(
  */
 const UNTRANSLATED_BASELINE: Record<Exclude<Locale, "en">, number> = {
   vi: 2,
-  es: 329,
-  de: 331,
+  es: 325,
+  de: 327,
 };
 
 describe("i18n dictionaries", () => {

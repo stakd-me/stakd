@@ -86,12 +86,52 @@ export function formatUsdPrice(value: number): string {
 }
 
 export function formatCompactUsd(value: number): string {
-  if (value === 0) return "$0";
-  const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
-  if (abs >= 1) return `$${value.toFixed(0)}`;
-  return `$${value.toFixed(2)}`;
+  if (!Number.isFinite(value) || value === 0) return formatUsdWithPrecision(0, 0, 0);
+  if (Math.abs(value) < 1) return formatUsdWithPrecision(value, 2, 2);
+  return new Intl.NumberFormat(numberLocale, {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+/** "+1,234.56 US$" / "−1.234,56 US$": a gain or a loss, signed in the UI locale. Zero is unsigned. */
+export function formatSignedUsd(value: number): string {
+  return new Intl.NumberFormat(numberLocale, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
+/**
+ * A percent figure already scaled to 0–100 (12.5 → "12.5%"), in the UI
+ * locale. `signed` for a change ("+3.2%"), unsigned for a share.
+ */
+export function formatPercent(
+  value: number,
+  options: { digits?: number; signed?: boolean } = {}
+): string {
+  const { digits = 2, signed = false } = options;
+  return new Intl.NumberFormat(numberLocale, {
+    style: "percent",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: signed ? "exceptZero" : "auto",
+  }).format(Number.isFinite(value) ? value / 100 : 0);
+}
+
+/** Percentage points, for a gap between two shares: "+4.2 pp" (or "4.2 pp" unsigned). */
+export function formatPoints(value: number, digits = 1, signed = true): string {
+  const n = new Intl.NumberFormat(numberLocale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: signed ? "exceptZero" : "auto",
+  }).format(Number.isFinite(value) ? value : 0);
+  return `${n}\u00a0pp`;
 }
 
 export function formatCrypto(value: number | string, decimals = 6): string {
@@ -118,16 +158,15 @@ export function toLocalDatetimeString(date: Date = new Date()): string {
   return `${y}-${m}-${d}T${h}:${min}`;
 }
 
-/** Format a relative time string like "5 min ago", "2 hours ago" */
-export function formatTimeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+/** "5 min ago" in the UI locale (was English-only). */
+export function formatTimeAgo(date: Date, now: number = Date.now()): string {
+  const rtf = new Intl.RelativeTimeFormat(numberLocale, { numeric: "auto", style: "short" });
+  const seconds = Math.round((date.getTime() - now) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 60) return rtf.format(0, "second");
+  if (abs < 3600) return rtf.format(Math.round(seconds / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(seconds / 3600), "hour");
+  return rtf.format(Math.round(seconds / 86400), "day");
 }
 
 export function formatCurrency(value: number): string {

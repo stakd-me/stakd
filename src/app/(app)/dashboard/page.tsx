@@ -1,89 +1,83 @@
 "use client";
 
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { Plus, TrendingUp, Wallet } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { AccessibleChartFrame } from "@/components/ui/accessible-chart-frame";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatusPill } from "@/components/ui/status-pill";
-import { StatusBanner } from "@/components/ui/status-banner";
 import { Metric, MetricBand } from "@/components/ui/metric";
-import { ActionBlock } from "@/components/ui/action-block";
 import { PriceFlash } from "@/components/ui/price-flash";
 import { CardSectionHeader } from "@/components/ui/card-section-header";
-import { cn, formatUsd, formatUsdPrice, formatCrypto, formatTimeAgo } from "@/lib/utils";
-import { useCurrency } from "@/hooks/use-currency";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
+import { ActionInbox } from "@/components/dashboard/action-inbox";
+import { AllocationStrip, buildStripSegments } from "@/components/dashboard/allocation-strip";
+import { HoldingsTable, type HoldingRow } from "@/components/dashboard/holdings-table";
+import { cn, formatPercent, formatSignedUsd, formatTimeAgo, formatUsd } from "@/lib/utils";
 import { useNow } from "@/hooks/use-now";
 import { useTranslation } from "@/hooks/use-translation";
-import dynamic from "next/dynamic";
+import { useMarketSignal } from "@/hooks/use-market-signal";
+import { useAlertEngine } from "@/hooks/use-alert-engine";
+import { usePortfolio } from "@/hooks/use-portfolio";
+import { usePrices } from "@/hooks/use-prices";
+import { useAnalytics } from "@/hooks/use-analytics";
+import { useValueHistory } from "@/hooks/use-value-history";
+import { useVaultStore } from "@/lib/store";
+import { useDashboardAlerts } from "@/hooks/use-dashboard-alerts";
+import { useCategoryBreakdown } from "@/hooks/use-category-breakdown";
+import { usePrivacy } from "@/hooks/use-privacy";
 
-const AllocationPieChart = dynamic(
-  () => import("@/components/charts/allocation-pie").then((m) => ({ default: m.AllocationPieChart })),
-  { ssr: false }
-);
 const PortfolioLineChart = dynamic(
   () => import("@/components/charts/portfolio-line").then((m) => ({ default: m.PortfolioLineChart })),
   { ssr: false }
 );
-import { CheckCircle2, Plus, Scale, TrendingUp } from "lucide-react";
-import { useState, useMemo } from "react";
-
 const CategoryBarChart = dynamic(
   () => import("@/components/charts/category-bar").then((m) => ({ default: m.CategoryBarChart })),
   { ssr: false }
 );
-import { DashboardSkeleton } from "@/components/ui/skeleton";
-import { AlertsSection } from "@/components/dashboard/alerts-section";
-import { useMarketSignal } from "@/hooks/use-market-signal";
-import { useAlertEngine } from "@/hooks/use-alert-engine";
-import Link from "next/link";
-import { usePortfolio } from "@/hooks/use-portfolio";
-import { usePrices } from "@/hooks/use-prices";
-import { useAnalytics } from "@/hooks/use-analytics";
-import { useVaultStore } from "@/lib/store";
-import { useDashboardAlerts, type DashboardAlertSeverity } from "@/hooks/use-dashboard-alerts";
-import { useCategoryBreakdown } from "@/hooks/use-category-breakdown";
-import { usePrivacy } from "@/hooks/use-privacy";
 
-type TimeRange = "24h" | "7d" | "30d" | "90d" | "1y" | "all";
+type TimeRange = "7d" | "30d" | "90d" | "1y" | "all";
 
-const TIME_RANGES: { label: string; value: TimeRange }[] = [
-  { label: "24h", value: "24h" },
-  { label: "7d", value: "7d" },
-  { label: "30d", value: "30d" },
-  { label: "90d", value: "90d" },
-  { label: "1y", value: "1y" },
-  { label: "", value: "all" },
+const DAY = 24 * 60 * 60 * 1000;
+const TIME_RANGES: { value: TimeRange; ms: number | null }[] = [
+  { value: "7d", ms: 7 * DAY },
+  { value: "30d", ms: 30 * DAY },
+  { value: "90d", ms: 90 * DAY },
+  { value: "1y", ms: 365 * DAY },
+  { value: "all", ms: null },
 ];
 
-function getTimeRangeMs(range: TimeRange): number | null {
-  switch (range) {
-    case "24h": return 24 * 60 * 60 * 1000;
-    case "7d": return 7 * 24 * 60 * 60 * 1000;
-    case "30d": return 30 * 24 * 60 * 60 * 1000;
-    case "90d": return 90 * 24 * 60 * 60 * 1000;
-    case "1y": return 365 * 24 * 60 * 60 * 1000;
-    case "all": return null;
-  }
+const TOP_HOLDINGS = 8;
+
+function signTone(value: number): "positive" | "negative" | "neutral" {
+  if (value > 0) return "positive";
+  if (value < 0) return "negative";
+  return "neutral";
 }
 
+/**
+ * The dashboard answers, in order: what is it worth and how is it doing
+ * (the band), what should I do (the inbox — above every chart), what is it
+ * made of and is that what I meant (allocation and holdings), and how did
+ * it get here (history).
+ */
 export default function DashboardPage() {
   const { mask } = usePrivacy();
-  const [timeRange, setTimeRange] = useState<TimeRange>("30d");
-  const { format: formatValue } = useCurrency();
   const { t } = useTranslation();
-  // ── Client-side data from vault store + hooks ──────────────────────
-  const { holdings, breakdown, totals, history, lastPriceUpdate, isLoading } = usePortfolio();
+  const [timeRange, setTimeRange] = useState<TimeRange>("90d");
+
+  const { holdings, breakdown, totals, history: snapshotHistory, lastPriceUpdate, isLoading } = usePortfolio();
   const { priceMap } = usePrices();
   const analytics = useAnalytics(holdings);
   const { data: marketSignal } = useMarketSignal();
   const vault = useVaultStore((s) => s.vault);
-  // Alert engine — uses data already loaded above, no duplicate hooks
+
   const {
     alerts: ruleAlerts,
-    totalAlertCount: ruleAlertCount,
     dismiss: dismissAlert,
-    dismissAll: dismissAllAlerts,
   } = useAlertEngine({
     alertRulesJson: vault.settings.alertRules,
     breakdown,
@@ -92,90 +86,92 @@ export default function DashboardPage() {
     marketSignal: marketSignal ?? undefined,
   });
 
-  const marketPhase = marketSignal?.composite.phase ?? null;
-  const { alerts, mergedAlertBadges } = useDashboardAlerts({
+  const {
+    alerts: portfolioAlerts,
+    targetBySymbol,
+    concentrationThresholdPercent,
+  } = useDashboardAlerts({
     vault,
     priceMap,
     breakdown,
-    marketPhase,
+    marketPhase: marketSignal?.composite.phase ?? null,
     t,
   });
 
-  // ── Client-side category breakdown from vault.tokenCategories ──────
-  const tokenCategories = vault.tokenCategories;
   const totalValue = totals.totalValue;
-  const categoryBreakdown = useCategoryBreakdown(tokenCategories, breakdown, totalValue);
+  const valueHistory = useValueHistory(snapshotHistory, totalValue);
+  const categoryBreakdown = useCategoryBreakdown(vault.tokenCategories, breakdown, totalValue);
 
-  const totalPL = totals.totalPL;
-  const change24hUsdt = (totals.totalValue * totals.change24h) / 100;
-  const topHoldings = useMemo(
-    () => [...breakdown].sort((a, b) => b.value - a.value).slice(0, 6),
-    [breakdown]
-  );
-  const remainingHoldingsCount = Math.max(0, breakdown.length - topHoldings.length);
   const now = useNow(30_000);
-  const isPriceStale = useMemo(() => {
-    if (!lastPriceUpdate) return true;
-    return now - new Date(lastPriceUpdate).getTime() > 60 * 1000;
-  }, [lastPriceUpdate, now]);
-  const hasAlerts = alerts.length > 0;
-  const severityLabels: Record<DashboardAlertSeverity, string> = {
-    high: t("common.severityHigh"),
-    medium: t("common.severityMedium"),
-    low: t("common.severityLow"),
-  };
+  const isPriceStale = !lastPriceUpdate || now - new Date(lastPriceUpdate).getTime() > 60_000;
 
-  // Filter history by time range
-  const filteredHistory = useMemo(() => {
-    const rangeMs = getTimeRangeMs(timeRange);
-    if (!rangeMs || history.length === 0) return history;
-    const cutoff = now - rangeMs;
-    const filtered = history.filter((h) => new Date(h.date).getTime() >= cutoff);
-    return filtered.length > 0 ? filtered : history;
-  }, [history, timeRange, now]);
+  const holdZone = useMemo(() => {
+    const parsed = parseFloat(vault.settings.holdZonePercent || "5");
+    return Number.isFinite(parsed) ? parsed : 5;
+  }, [vault.settings.holdZonePercent]);
 
-  // Pie chart data - directly use breakdown (already per-token)
-  const pieData = useMemo(() => {
-    return breakdown.map((item) => ({
-      symbol: item.symbol,
-      value: item.value,
-      percent: item.percent,
-      color: item.color,
-    }));
-  }, [breakdown]);
-  const historyChartSummary = useMemo(() => {
-    if (filteredHistory.length === 0) return "";
-    const firstPoint = filteredHistory[0];
-    const lastPoint = filteredHistory[filteredHistory.length - 1];
+  // Strip and table share one colour assignment: the strip's order.
+  const segments = useMemo(
+    () =>
+      buildStripSegments(
+        breakdown.map((b) => ({ key: b.holdingKey, symbol: b.symbol, value: b.value })),
+        t("dashboard.others")
+      ),
+    [breakdown, t]
+  );
+  const holdingRows = useMemo((): HoldingRow[] => {
+    const colorByKey = new Map(segments.map((s) => [s.key, s.color]));
+    const othersColor = segments.find((s) => s.key === "__others")?.color ?? "var(--chart-series-8)";
+    return [...breakdown]
+      .sort((a, b) => b.value - a.value)
+      .slice(0, TOP_HOLDINGS)
+      .map((b) => ({
+        ...b,
+        swatch: colorByKey.get(b.holdingKey) ?? othersColor,
+        target: targetBySymbol.get(b.symbol.toUpperCase()) ?? null,
+      }));
+  }, [breakdown, segments, targetBySymbol]);
+  const hiddenHoldings = Math.max(0, breakdown.length - holdingRows.length);
+  const showTargets = targetBySymbol.size > 0;
+
+  const rangePoints = useMemo(() => {
+    const range = TIME_RANGES.find((r) => r.value === timeRange);
+    const points = valueHistory.points;
+    if (!range?.ms || points.length === 0) return points;
+    const cutoff = now - range.ms;
+    const filtered = points.filter((p) => new Date(p.date).getTime() >= cutoff);
+    return filtered.length > 1 ? filtered : points;
+  }, [valueHistory.points, timeRange, now]);
+
+  const historySummary = useMemo(() => {
+    if (rangePoints.length === 0) return "";
+    const first = rangePoints[0];
+    const last = rangePoints[rangePoints.length - 1];
     return t("dashboard.historyChartSummary", {
-      count: filteredHistory.length,
-      start: new Date(firstPoint.date).toLocaleDateString(),
-      end: new Date(lastPoint.date).toLocaleDateString(),
-      latest: mask(formatUsd(lastPoint.value)),
+      count: rangePoints.length,
+      start: new Date(first.date).toLocaleDateString(),
+      end: new Date(last.date).toLocaleDateString(),
+      latest: mask(formatUsd(last.value)),
     });
-  }, [filteredHistory, t, mask]);
-  const allocationChartSummary = useMemo(() => {
-    if (pieData.length === 0) return "";
-    const largestHolding = topHoldings[0];
-    return t("dashboard.allocationChartSummary", {
-      count: pieData.length,
-      symbol: largestHolding?.symbol ?? "-",
-      percent: largestHolding?.percent.toFixed(1) ?? "0.0",
-    });
-  }, [pieData.length, t, topHoldings]);
-  const categoryChartSummary = useMemo(() => {
+  }, [rangePoints, t, mask]);
+
+  const categorySummary = useMemo(() => {
     if (categoryBreakdown.length === 0) return "";
-    const largestCategory = categoryBreakdown[0];
+    const largest = categoryBreakdown[0];
     return t("dashboard.categoryChartSummary", {
       count: categoryBreakdown.length,
-      category: largestCategory.category,
-      percent: largestCategory.percent.toFixed(1),
+      category: largest.category,
+      percent: largest.percent.toFixed(1),
     });
   }, [categoryBreakdown, t]);
 
   if (isLoading) {
     return <DashboardSkeleton />;
   }
+
+  const hasHoldings = breakdown.length > 0;
+  const totalPL = totals.totalPL;
+  const dayUsd = totals.change24hUsd;
 
   return (
     <div className="space-y-6">
@@ -193,131 +189,107 @@ export default function DashboardPage() {
       <MetricBand>
         <Metric
           label={t("dashboard.totalValue")}
-          value={<PriceFlash value={totalValue}>{mask(formatValue(totalValue))}</PriceFlash>}
+          value={<PriceFlash value={totalValue}>{mask(formatUsd(totalValue))}</PriceFlash>}
           sub={
-            lastPriceUpdate && isPriceStale
-              ? t("dashboard.prices", {
-                  time: formatTimeAgo(new Date(lastPriceUpdate)),
-                })
+            isPriceStale && lastPriceUpdate
+              ? t("dashboard.pricesStale", { time: formatTimeAgo(new Date(lastPriceUpdate), now) })
               : `${t("dashboard.totalInvested")}: ${mask(formatUsd(analytics.totalInvested))}`
           }
           subTone={isPriceStale ? "warning" : "muted"}
         />
         <Metric
           label={t("dashboard.totalPL")}
-          value={
-            <PriceFlash value={totalPL}>{`${totalPL >= 0 ? "+" : ""}${mask(formatUsd(totalPL))}`}</PriceFlash>
-          }
-          tone={totalPL >= 0 ? "positive" : "negative"}
-          sub={`${analytics.totalReturnPercent >= 0 ? "+" : ""}${analytics.totalReturnPercent.toFixed(2)}% ${t("dashboard.simpleROI")}`}
-          subTone={analytics.totalReturnPercent >= 0 ? "positive" : "negative"}
+          value={<PriceFlash value={totalPL}>{mask(formatSignedUsd(totalPL))}</PriceFlash>}
+          tone={signTone(totalPL)}
+          sub={`${formatPercent(analytics.totalReturnPercent, { signed: true })} ${t("dashboard.simpleROI")}`}
+          subTone={signTone(analytics.totalReturnPercent)}
         />
         <Metric
-          label={t("portfolio.change24h")}
-          value={
-            <PriceFlash value={totals.change24h}>{`${totals.change24h >= 0 ? "+" : ""}${totals.change24h.toFixed(2)}%`}</PriceFlash>
-          }
-          tone={totals.change24h >= 0 ? "positive" : "negative"}
-          sub={`${change24hUsdt >= 0 ? "+" : ""}${mask(formatUsd(change24hUsdt))} USDT`}
-          subTone={change24hUsdt >= 0 ? "positive" : "negative"}
+          label={t("portfolio.unrealizedPL")}
+          value={mask(formatSignedUsd(totals.totalUnrealizedPL))}
+          tone={signTone(totals.totalUnrealizedPL)}
+          sub={`${t("portfolio.realizedPL")}: ${mask(formatSignedUsd(totals.totalRealizedPL))}`}
+          subTone={signTone(totals.totalRealizedPL)}
         />
         <Metric
-          label={t("dashboard.assets")}
-          value={breakdown.length}
-          sub={
-            totals.totalFeesPaid > 0
-              ? `${t("dashboard.totalFees")}: ${mask(formatUsd(totals.totalFeesPaid))}`
-              : undefined
-          }
+          label={t("dashboard.dayChangeLabel")}
+          value={<PriceFlash value={dayUsd}>{mask(formatSignedUsd(dayUsd))}</PriceFlash>}
+          tone={signTone(dayUsd)}
+          sub={formatPercent(totals.change24h, { signed: true })}
+          subTone={signTone(totals.change24h)}
         />
       </MetricBand>
 
-      {ruleAlertCount > 0 ? (
-        <AlertsSection
-          alerts={ruleAlerts}
-          totalAlertCount={ruleAlertCount}
-          onDismiss={dismissAlert}
-          onDismissAll={dismissAllAlerts}
+      {hasHoldings ? (
+        <ActionInbox
+          ruleAlerts={ruleAlerts}
+          onDismissRule={dismissAlert}
+          portfolioAlerts={portfolioAlerts}
+          concentrationLimit={concentrationThresholdPercent}
         />
       ) : null}
 
-      {hasAlerts ? (
-        <ActionBlock
-          title={`${t("dashboard.rebalanceStatus")} · ${t("dashboard.actionRequired")}`}
-          detail={
-            <div className="flex flex-wrap items-start gap-2">
-              {mergedAlertBadges.slice(0, 5).map((alert) => (
-                <div key={alert.tokenSymbol} className="flex flex-col gap-0.5">
-                  <StatusPill
-                    tone={
-                      alert.severity === "high"
-                        ? "danger"
-                        : alert.severity === "medium"
-                          ? "warning"
-                          : "info"
-                    }
-                  >
-                    {severityLabels[alert.severity]}: {alert.tokenSymbol}{" "}
-                    {alert.value >= 0 ? "+" : ""}
-                    {alert.value.toFixed(1)}%
-                  </StatusPill>
-                  {alert.smartHint ? (
-                    <span className="max-w-48 text-caption leading-tight text-text-muted">
-                      {alert.smartHint}
-                    </span>
-                  ) : null}
-                </div>
-              ))}
-              {mergedAlertBadges.length > 5 ? (
-                <span className="text-caption text-text-muted">
-                  {t("common.more", {
-                    count: (mergedAlertBadges.length - 5).toString(),
-                  })}
-                </span>
-              ) : null}
+      {hasHoldings ? (
+        <Card>
+          <CardSectionHeader
+            title={t("dashboard.allocation")}
+            subtitle={`${breakdown.length} ${t("dashboard.assets").toLowerCase()}`}
+            actions={
+              <Link href="/portfolio" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                {hiddenHoldings > 0
+                  ? t("dashboard.viewAllHoldings", { count: breakdown.length })
+                  : t("portfolio.title")}
+              </Link>
+            }
+          />
+          <CardContent className="space-y-5 px-0">
+            <div className="px-5">
+              <AllocationStrip segments={segments} />
             </div>
-          }
-          action={
-            <Link href="/rebalance" className={buttonVariants()}>
-              <Scale className="h-4 w-4" aria-hidden="true" />
-              {t("dashboard.viewDetails")}
-            </Link>
-          }
-        />
+            <HoldingsTable rows={holdingRows} holdZone={holdZone} showTargets={showTargets} />
+          </CardContent>
+        </Card>
       ) : (
-        <StatusBanner
-          tone="success"
-          heading={t("dashboard.rebalanceStatus")}
-          icon={<CheckCircle2 className="h-5 w-5" />}
-          description={t("dashboard.noRebalanceAlerts")}
-          action={
-            <Link href="/rebalance" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <Scale className="h-4 w-4" aria-hidden="true" />
-              {t("dashboard.viewDetails")}
-            </Link>
-          }
-        >
-          <p className="text-body text-text-secondary">
-            {t("dashboard.portfolioWithinThresholds")}
-          </p>
-        </StatusBanner>
+        <Card>
+          <CardContent>
+            <EmptyState
+              title={t("dashboard.addTransactionsToSee")}
+              description={t("dashboard.allocationEmptyHelp")}
+              icon={<Wallet className="h-5 w-5" />}
+              action={
+                <Link href="/portfolio/add" className={buttonVariants({ size: "sm" })}>
+                  {t("portfolio.addTransaction")}
+                </Link>
+              }
+            />
+          </CardContent>
+        </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-4",
+          categoryBreakdown.length > 0 && "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+        )}
+      >
         <Card>
           <CardSectionHeader
             title={t("dashboard.portfolioHistory")}
+            subtitle={
+              valueHistory.points.length > 0
+                ? valueHistory.source === "rebuilt"
+                  ? t("dashboard.historyRebuilt")
+                  : t("dashboard.historySnapshots")
+                : undefined
+            }
             actions={
-              <div
-                role="group"
-                aria-label={t("dashboard.timeRangeSelector")}
-                className="flex flex-wrap gap-1"
-              >
+              <div role="group" aria-label={t("dashboard.timeRangeSelector")} className="flex flex-wrap gap-1">
                 {TIME_RANGES.map((r) => (
                   <button
                     key={r.value}
                     type="button"
                     onClick={() => setTimeRange(r.value)}
+                    aria-pressed={timeRange === r.value}
                     className={cn(
                       "h-control-sm px-2 font-mono text-caption font-semibold transition-colors duration-[120ms] ease-out max-md:min-h-control-lg max-md:px-3",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page",
@@ -325,186 +297,43 @@ export default function DashboardPage() {
                         ? "bg-accent text-accent-ink"
                         : "text-text-muted hover:bg-bg-hover hover:text-text-secondary"
                     )}
-                    aria-pressed={timeRange === r.value}
                   >
-                    {r.value === "all" ? t("common.allTime") : r.label}
+                    {r.value === "all" ? t("common.allTime") : r.value}
                   </button>
                 ))}
               </div>
             }
           />
-          <CardContent>
-            {filteredHistory.length > 0 ? (
-              <AccessibleChartFrame
-                summary={historyChartSummary}
-              >
-                <PortfolioLineChart data={filteredHistory} />
+          <CardContent className="space-y-2">
+            {rangePoints.length > 0 ? (
+              <AccessibleChartFrame summary={historySummary}>
+                <PortfolioLineChart data={rangePoints} />
               </AccessibleChartFrame>
             ) : (
               <EmptyState
                 title={t("dashboard.noHistoryYet")}
                 description={t("dashboard.historyEmptyHelp")}
                 icon={<TrendingUp className="h-5 w-5" />}
-                action={
-                  <Link href="/portfolio/add" className={buttonVariants({ size: "sm" })}>
-                    {t("portfolio.addTransaction")}
-                  </Link>
-                }
               />
             )}
+            {valueHistory.unpriced.length > 0 ? (
+              <p className="text-caption text-text-muted">
+                {t("dashboard.historyUnpriced", { symbols: valueHistory.unpriced.join(", ") })}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
+        {categoryBreakdown.length > 0 ? (
           <Card>
-            <CardHeader>
-              <CardTitle>{t("dashboard.tokenAllocation")}</CardTitle>
-            </CardHeader>
-          <CardContent>
-            {pieData.length > 0 ? (
-              <AccessibleChartFrame
-                title={t("dashboard.tokenAllocation")}
-                summary={allocationChartSummary}
-              >
-                <AllocationPieChart data={pieData} />
-              </AccessibleChartFrame>
-            ) : (
-              <EmptyState
-                  title={t("dashboard.addTransactionsToSee")}
-                  description={t("dashboard.allocationEmptyHelp")}
-                  icon={<Scale className="h-5 w-5" />}
-                  action={
-                    <Link href="/portfolio" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                      {t("portfolio.title")}
-                    </Link>
-                  }
-                  className="py-8"
-                />
-              )}
-            </CardContent>
-          </Card>
-
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-6",
-          categoryBreakdown.length > 0 && topHoldings.length > 0
-            ? "lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]"
-            : ""
-        )}
-      >
-        {categoryBreakdown.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("dashboard.categoryBreakdown")}</CardTitle>
-            </CardHeader>
+            <CardSectionHeader title={t("dashboard.categoryBreakdown")} />
             <CardContent>
-              <AccessibleChartFrame
-                title={t("dashboard.categoryBreakdown")}
-                summary={categoryChartSummary}
-              >
-                <CategoryBarChart
-                  data={categoryBreakdown}
-                  allocationLabel={t("dashboard.allocationPercent")}
-                />
+              <AccessibleChartFrame title={t("dashboard.categoryBreakdown")} summary={categorySummary}>
+                <CategoryBarChart data={categoryBreakdown} allocationLabel={t("dashboard.allocationPercent")} />
               </AccessibleChartFrame>
             </CardContent>
           </Card>
-        )}
-
-        {topHoldings.length > 0 && (
-          <Card>
-            <CardSectionHeader
-              title={t("dashboard.holdings")}
-              actions={
-                <Link href="/portfolio" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  {t("portfolio.title")}
-                </Link>
-              }
-            />
-            <CardContent>
-              <div className="space-y-3">
-                {topHoldings.map((item) => (
-                  <div
-                    key={item.holdingKey}
-                    className="flex flex-col gap-3 border border-border-subtle bg-bg-inset px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="h-2.5 w-2.5 rounded-sm"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <div>
-                        <p className="text-body font-semibold text-text-primary">
-                          {item.symbol}
-                        </p>
-                        <p className="font-mono text-num-sm tabular text-text-muted">
-                          {mask(formatCrypto(item.quantity))} @ {formatUsdPrice(item.avgCost)} {t("dashboard.avg")}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="font-mono tabular text-left sm:text-right">
-                      <p className="text-num-md text-text-primary">
-                        {mask(formatValue(item.value))}
-                        {item.change24h !== null && (
-                          <span
-                            className={cn(
-                              "ml-2 text-num-sm",
-                              item.change24h >= 0
-                                ? "text-status-positive"
-                                : "text-status-negative"
-                            )}
-                          >
-                            {item.change24h >= 0 ? "+" : ""}
-                            {item.change24h.toFixed(1)}%
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-num-sm text-text-muted">
-                        {item.percent.toFixed(1)}%
-                      </p>
-                      <p
-                        className={cn(
-                          "text-num-sm",
-                          item.unrealizedPL >= 0
-                            ? "text-status-positive"
-                            : "text-status-negative"
-                        )}
-                      >
-                        {item.unrealizedPL >= 0 ? "+" : ""}
-                        {mask(formatUsd(item.unrealizedPL))} (
-                        {item.unrealizedPLPercent >= 0 ? "+" : ""}
-                        {item.unrealizedPLPercent.toFixed(1)}%)
-                      </p>
-                      {item.realizedPL !== 0 && (
-                        <p
-                          className={cn(
-                            "text-num-sm",
-                            item.realizedPL >= 0
-                              ? "text-status-positive"
-                              : "text-status-negative"
-                          )}
-                        >
-                          {t("portfolio.realizedPL")}: {item.realizedPL >= 0 ? "+" : ""}
-                          {mask(formatUsd(item.realizedPL))}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {remainingHoldingsCount > 0 ? (
-                  <p className="text-caption text-text-muted">
-                    {t("common.more", {
-                      count: remainingHoldingsCount.toString(),
-                    })}
-                  </p>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        ) : null}
       </div>
     </div>
   );

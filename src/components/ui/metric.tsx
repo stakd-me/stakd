@@ -14,7 +14,8 @@ const valueVariants = cva("mt-1.5 font-mono tabular", {
     },
     size: {
       md: "text-num-lg",
-      lg: "text-num-xl",
+      // A two-up band on a phone leaves ~170px per figure; num-xl overflows it.
+      lg: "text-num-lg md:text-num-xl",
     },
   },
   defaultVariants: { tone: "neutral", size: "lg" },
