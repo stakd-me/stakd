@@ -58,6 +58,9 @@ export function computeSummary(
   holdZonePercent: number,
 ): SuggestionsData["summary"] {
   const actionable = suggestions.filter((s) => !s.isUntargeted);
+  // No targets means nothing to be on or off target against. Reporting
+  // "well balanced" here told a user with no targets that they were done.
+  if (actionable.length === 0) return undefined;
   const trades = actionable.filter((s) => s.action !== "hold");
   const sellCount = trades.filter((s) => s.action === "sell").length;
   const buyCount = trades.filter((s) => s.action === "buy").length;

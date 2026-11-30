@@ -65,7 +65,10 @@ export function useRebalancePhases({
       return;
     }
 
-    if (targetedSuggestions.length > 0 || allAlerts.length > 0) {
+    // Analysis compares holdings with targets, so it is only a sensible
+    // landing spot once targets exist. A concentration alert alone used to
+    // send a target-less user there, to a banner saying "on target".
+    if (targets.length > 0 && (targetedSuggestions.length > 0 || allAlerts.length > 0)) {
       setActivePhase("analysis");
       setPhaseInitialized(true);
       return;

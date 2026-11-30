@@ -205,6 +205,15 @@ describe("computeSummary", () => {
   });
 });
 
+describe("computeSummary without targets", () => {
+  it("has no summary when every suggestion is untargeted", () => {
+    expect(
+      computeSummary([makeSuggestion({ tokenSymbol: "BTC", action: "hold", deviation: 0, isUntargeted: true })], 5)
+    ).toBeUndefined();
+    expect(computeSummary([], 5)).toBeUndefined();
+  });
+});
+
 describe("computeAlerts", () => {
   const noStablecoins = new Set<string>();
 
