@@ -48,6 +48,12 @@ export function useValueHistory(
     staleTime: 60 * 60 * 1000,
     gcTime: 6 * 60 * 60 * 1000,
     retry: 1,
+    // A coin the server could not fetch (CoinGecko 429) comes back empty and
+    // uncached; ask again shortly rather than waiting out staleTime.
+    refetchInterval: (query) =>
+      query.state.data && Object.values(query.state.data).some((closes) => closes.length === 0)
+        ? 2 * 60 * 1000
+        : false,
     queryFn: async () => {
       const res = await apiFetch(`/api/prices/daily?ids=${encodeURIComponent(ids.join(","))}`);
       if (!res.ok) throw new Error("Failed to fetch daily prices");

@@ -74,6 +74,8 @@ export async function getDailyCloses(ids: string[]): Promise<Record<string, Dail
         `daily history for ${id} failed:`,
         error instanceof Error ? error.message : String(error)
       );
+      // Not cached: a 429 or a timeout is not "this coin has no history",
+      // and caching it would blank the coin for an hour.
       result[id] = [];
     }
   }

@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const payload = await authenticateRequest(req);
   if (!payload) return authError();
 
-  const allowed = await rateLimit(`prices:daily:${payload.sub}`, 20, 60);
+  const allowed = await rateLimit(`ratelimit:prices-daily:${payload.sub}`, 20, 60);
   if (!allowed) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
