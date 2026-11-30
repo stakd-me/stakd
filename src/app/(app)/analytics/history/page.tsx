@@ -25,81 +25,11 @@ import { ChartSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/hooks/use-translation";
 import { useVaultStore } from "@/lib/store";
 import { usePrices } from "@/hooks/use-prices";
-import type { VaultTransaction } from "@/lib/crypto/vault-types";
-import { getPortfolioSummary } from "@/lib/services/portfolio-calculator";
-import { expandTransactionForBalance } from "@/lib/transactions";
+import { getPortfolioSummary, getRealizedTimeline } from "@/lib/services/portfolio-calculator";
 import Link from "next/link";
-import type { RealizedPlPoint as PLPoint } from "@/components/charts/realized-pl-line";
 import { usePrivacy } from "@/hooks/use-privacy";
 
 type HistorySection = "overview" | "realized" | "snapshots" | "all";
-
-/**
- * Compute realized P&L timeline from sell transactions.
- * For each sell, we compute: pl = (sellPrice - avgCostBasis) * quantity
- * using the average cost basis at the time of the sell (FIFO-like running average).
- */
-function computeRealizedPLTimeline(transactions: VaultTransaction[]): {
-  timeline: PLPoint[];
-  totalRealizedPL: number;
-} {
-  // Settlement legs should update cost-basis pools without showing up as
-  // extra realized events in the chart.
-  const sorted = transactions.flatMap(expandTransactionForBalance).sort(
-    (a, b) => new Date(a.transactedAt).getTime() - new Date(b.transactedAt).getTime()
-  );
-
-  // Track running cost basis per token key
-  const costBasis: Record<string, { totalCost: number; totalQty: number }> = {};
-
-  const timeline: PLPoint[] = [];
-  let cumulativePL = 0;
-
-  for (const tx of sorted) {
-    const key = `${tx.tokenSymbol.toUpperCase()}:${tx.coingeckoId ?? ""}`;
-    const qty = parseFloat(tx.quantity);
-    const cost = parseFloat(tx.totalCost);
-    const fee = parseFloat(tx.fee || "0");
-
-    if (!costBasis[key]) {
-      costBasis[key] = { totalCost: 0, totalQty: 0 };
-    }
-
-    if (tx.type === "buy" || tx.type === "receive") {
-      if (tx.type === "buy") {
-        costBasis[key].totalCost += cost + fee;
-      }
-      costBasis[key].totalQty += qty;
-    } else if (tx.type === "sell" || tx.type === "send") {
-      const avgCost =
-        costBasis[key].totalQty > 0
-          ? costBasis[key].totalCost / costBasis[key].totalQty
-          : 0;
-      const shouldRecordRealizedPl = tx.type === "sell" && !tx.isSettlement;
-      const sellPrice = qty > 0 ? (cost - fee) / qty : 0;
-      const pl = shouldRecordRealizedPl ? (sellPrice - avgCost) * qty : 0;
-
-      if (costBasis[key].totalQty > 0) {
-        const fraction = qty / costBasis[key].totalQty;
-        costBasis[key].totalCost -= costBasis[key].totalCost * fraction;
-      }
-      costBasis[key].totalQty -= qty;
-
-      if (shouldRecordRealizedPl) {
-        cumulativePL += pl;
-
-        timeline.push({
-          date: tx.transactedAt,
-          cumulativePL,
-          symbol: tx.tokenSymbol.toUpperCase(),
-          pl,
-        });
-      }
-    }
-  }
-
-  return { timeline, totalRealizedPL: cumulativePL };
-}
 
 export default function HistoryPage() {
   const { mask } = usePrivacy();
@@ -112,8 +42,8 @@ export default function HistoryPage() {
   const snapshots = vault.portfolioSnapshots;
 
   const plData = useMemo(
-    () => computeRealizedPLTimeline(vault.transactions),
-    [vault.transactions]
+    () => getRealizedTimeline(vault),
+    [vault]
   );
 
   const chartData = useMemo(() => {
