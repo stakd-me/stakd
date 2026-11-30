@@ -301,6 +301,28 @@ export function getRealizedTimeline(vault: VaultData): {
   return { timeline, totalRealizedPL: cumulativePL };
 }
 
+/**
+ * Portfolio move over the last 24h, from each holding's 24h price change.
+ * A coin now worth V after moving c% was worth V / (1 + c/100) a day ago, so
+ * its USD move is V − V / (1 + c/100) — not V × c/100, which overstates gains
+ * and understates losses. Holdings with no 24h figure are held flat.
+ */
+export function computeDayChange(holdings: TokenHolding[]): {
+  changeUsd: number;
+  changePercent: number;
+} {
+  let now = 0;
+  let before = 0;
+  for (const h of holdings) {
+    if (h.currentValue <= 0) continue;
+    now += h.currentValue;
+    const c = h.change24h;
+    before += c !== null && Number.isFinite(c) && c > -100 ? h.currentValue / (1 + c / 100) : h.currentValue;
+  }
+  const changeUsd = now - before;
+  return { changeUsd, changePercent: before > 0 ? (changeUsd / before) * 100 : 0 };
+}
+
 // ── Public API ───────────────────────────────────────────────────────
 
 export function getPortfolioSummary(

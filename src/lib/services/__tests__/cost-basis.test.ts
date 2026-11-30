@@ -172,3 +172,24 @@ describe("getRealizedTimeline", () => {
     expect(totalRealizedPL).toBeCloseTo(sum, 10);
   });
 });
+
+describe("computeDayChange", () => {
+  it("measures the move against yesterday's value", async () => {
+    const { computeDayChange } = await import("@/lib/services/portfolio-calculator");
+    const base = { currentQty: 1, change24h: null } as const;
+    const holdings = [
+      { ...base, currentValue: 110, change24h: 10 },
+      { ...base, currentValue: 90, change24h: -10 },
+      { ...base, currentValue: 50, change24h: null },
+    ] as unknown as Parameters<typeof computeDayChange>[0];
+    const { changeUsd, changePercent } = computeDayChange(holdings);
+
+    // 110 was 100 (+10); 90 was 100 (−10); 50 flat.
+    expect(changeUsd).toBeCloseTo(0, 10);
+    expect(changePercent).toBeCloseTo(0, 10);
+
+    const up = computeDayChange([{ ...base, currentValue: 110, change24h: 10 }] as never);
+    expect(up.changeUsd).toBeCloseTo(10, 10);
+    expect(up.changePercent).toBeCloseTo(10, 10);
+  });
+});
