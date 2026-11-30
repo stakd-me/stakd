@@ -1,6 +1,6 @@
 import { createEmptyVault } from "@/lib/crypto/vault-types";
 import type { TokenHolding } from "@/lib/services/portfolio-calculator";
-import { computePortfolioReport } from "@/lib/services/reporting";
+import { computeDrawdownAndVolatility, computePortfolioReport, mergeDailyHistory } from "@/lib/services/reporting";
 import {
   buildTradeSettlement,
   createVaultTransaction,
@@ -675,7 +675,42 @@ describe("computePortfolioReport", () => {
     expect(report.activity.buyVolumeUsd).toBe(69000);
     expect(report.activity.totalFeesUsd).toBe(25);
     expect(report.summary.tradingTurnoverUsd).toBe(69000);
-    expect(report.summary.netFlowUsd).toBe(69025);
+    // Paid from USDT already held: value moved between holdings, no new money.
+    expect(report.summary.netFlowUsd).toBe(0);
+  });
+
+  it("does not book a settled buy as a loss", () => {
+    const vault = createEmptyVault();
+    vault.transactions = [
+      createVaultTransaction({
+        id: "usdt-in", tokenSymbol: "USDT", tokenName: "Tether", chain: "", type: "buy",
+        quantity: 1000, pricePerUnit: 1, fee: 0, coingeckoId: "tether", note: null,
+        transactedAt: "2026-03-02T12:00:00.000Z", createdAt: "2026-03-02T12:00:00.000Z",
+      }),
+      createVaultTransaction({
+        id: "btc-settled", tokenSymbol: "BTC", tokenName: "Bitcoin", chain: "", type: "buy",
+        quantity: 0.01, pricePerUnit: 50000, fee: 1, coingeckoId: "bitcoin", note: null,
+        transactedAt: "2026-03-03T12:00:00.000Z", createdAt: "2026-03-03T12:00:00.000Z",
+        settlement: buildTradeSettlement({
+          settlement: { tokenSymbol: "USDT", tokenName: "Tether", coingeckoId: "tether" },
+          type: "buy", totalCost: 500, fee: 1, pricePerUnit: 1,
+        }),
+      }),
+    ];
+    const report = computePortfolioReport({
+      vault,
+      holdings: [
+        makeHolding({ symbol: "BTC", coingeckoId: "bitcoin", currentQty: 0.01, currentPrice: 50000, currentValue: 500 }),
+        makeHolding({ symbol: "USDT", tokenName: "Tether", coingeckoId: "tether", currentQty: 499, currentPrice: 1, currentValue: 499 }),
+      ],
+      currentTotalValueUsd: 999,
+      period: "all-time",
+      referenceDate: new Date("2026-03-04T18:00:00.000Z"),
+    });
+
+    // 1000 came in (as opening capital or flow); 999 is left; the only cost is the fee.
+    expect(report.summary.startValueUsd + report.summary.netFlowUsd).toBeCloseTo(1000, 2);
+    expect(report.summary.pnlUsd).toBeCloseTo(-1, 2);
   });
 
   it("keeps bridge identity: start + capital net flow + pnl = end", () => {
@@ -750,5 +785,54 @@ describe("computePortfolioReport", () => {
       report.summary.capitalNetFlowUsd +
       report.summary.pnlUsd;
     expect(Math.abs(lhs - report.summary.endValueUsd)).toBeLessThanOrEqual(0.01);
+  });
+});
+
+describe("computeDrawdownAndVolatility", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 2, n)).toISOString();
+
+  it("does not read a deposit as a gain or a withdrawal as a drawdown", () => {
+    const points = [
+      { date: day(1), value: 1000 },
+      { date: day(2), value: 2000 }, // +1000 deposited, prices flat
+      { date: day(3), value: 1500 }, // −500 withdrawn, prices flat
+    ];
+    const flows = [
+      { timestamp: Date.parse(day(2)) - 1, amountUsd: 1000 },
+      { timestamp: Date.parse(day(3)) - 1, amountUsd: -500 },
+    ];
+    const result = computeDrawdownAndVolatility(points, flows);
+    expect(result.maxDrawdownPercent).toBe(0);
+    expect(result.annualizedVolatilityPercent).toBe(0);
+  });
+
+  it("measures a real fall on the time-weighted index", () => {
+    const points = [
+      { date: day(1), value: 1000 },
+      { date: day(2), value: 800 }, // −20% market move
+      { date: day(3), value: 1800 }, // +1000 deposited, flat
+    ];
+    const flows = [{ timestamp: Date.parse(day(3)) - 1, amountUsd: 1000 }];
+    expect(computeDrawdownAndVolatility(points, flows).maxDrawdownPercent).toBe(20);
+  });
+});
+
+describe("mergeDailyHistory", () => {
+  it("keeps snapshots only before the first daily point", () => {
+    const snap = (iso: string, value: number) => ({ timestamp: Date.parse(iso), date: iso, value, breakdownValues: {} });
+    const merged = mergeDailyHistory(
+      [snap("2025-01-01T00:00:00.000Z", 1), snap("2026-03-02T05:00:00.000Z", 999)],
+      [
+        { date: "2026-03-01T00:00:00.000Z", value: 10 },
+        { date: "2026-03-02T00:00:00.000Z", value: 11, breakdown: { "BTC:bitcoin": 11 } },
+      ]
+    );
+    expect(merged.map((p) => p.value)).toEqual([1, 10, 11]);
+    expect(merged[2].breakdownValues).toEqual({ "BTC:bitcoin": 11 });
+  });
+
+  it("ignores a daily series too short to use", () => {
+    const snaps = [{ timestamp: 1, date: "x", value: 5, breakdownValues: {} }];
+    expect(mergeDailyHistory(snaps, [{ date: "2026-03-01T00:00:00.000Z", value: 1 }])).toBe(snaps);
   });
 });

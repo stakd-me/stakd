@@ -2,6 +2,7 @@ import type { VaultManualEntry, VaultTransaction } from "@/lib/crypto/vault-type
 import { expandTransactionForBalance } from "@/lib/transactions";
 import { costBasisKey, resolveCoingeckoId } from "@/lib/services/cost-basis";
 import { toSafeNumber } from "@/lib/num";
+import { makeAssetKey } from "@/lib/asset-key";
 
 /**
  * Rebuild what the portfolio was worth on each past day from the transaction
@@ -16,6 +17,8 @@ import { toSafeNumber } from "@/lib/num";
 export interface ValueHistoryPoint {
   date: string;
   value: number;
+  /** Value per asset (makeAssetKey format, "SYM:coingecko-id"), when rebuilt. */
+  breakdown?: Record<string, number>;
 }
 
 export interface ValueHistoryResult {
@@ -139,14 +142,16 @@ export function reconstructValueHistory(params: {
     }
 
     let value = 0;
+    const breakdown: Record<string, number> = {};
     for (const asset of assets.values()) {
       if (asset.qty <= 0) continue;
       const isStable = stablecoinSymbols.has(asset.symbol.toUpperCase());
       const price = asset.coingeckoId ? priceOn(asset.coingeckoId, day) : null;
-      if (price !== null) {
-        value += asset.qty * price;
-      } else if (isStable) {
-        value += asset.qty;
+      const assetValue = price !== null ? asset.qty * price : isStable ? asset.qty : null;
+      if (assetValue !== null) {
+        value += assetValue;
+        const key = makeAssetKey(asset.symbol, asset.coingeckoId);
+        breakdown[key] = (breakdown[key] ?? 0) + assetValue;
       } else if (!asset.coingeckoId || (closes[asset.coingeckoId] ?? []).length === 0) {
         // Never priced at all. (A coin whose feed starts after the purchase
         // is simply absent until its first close — not reported.)
@@ -154,11 +159,12 @@ export function reconstructValueHistory(params: {
       }
     }
 
-    points.push({ date: `${day}T00:00:00.000Z`, value });
+    points.push({ date: `${day}T00:00:00.000Z`, value, breakdown });
   }
 
   if (currentTotal !== undefined && Number.isFinite(currentTotal) && points.length > 0) {
-    points[points.length - 1] = { date: new Date().toISOString(), value: currentTotal };
+    const last = points[points.length - 1];
+    points[points.length - 1] = { date: new Date().toISOString(), value: currentTotal, breakdown: last.breakdown };
   }
 
   return { points, unpriced: [...unpriced].sort() };

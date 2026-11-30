@@ -21,6 +21,7 @@ const PortfolioLineChart = dynamic(
 import { DashboardSkeleton } from "@/components/ui/skeleton";
 import { useVaultStore } from "@/lib/store";
 import { usePortfolio } from "@/hooks/use-portfolio";
+import { useValueHistory } from "@/hooks/use-value-history";
 import { useTranslation } from "@/hooks/use-translation";
 import {
   type PortfolioPeriodReport,
@@ -171,7 +172,9 @@ export default function ReportsPage() {
   const { format: formatValue } = useCurrency();
   const { t } = useTranslation();
   const vault = useVaultStore((s) => s.vault);
-  const { holdings, totals, isLoading } = usePortfolio();
+  const { holdings, totals, history: snapshotHistory, isLoading } = usePortfolio();
+  const valueHistory = useValueHistory(snapshotHistory, totals.totalValue);
+  const dailyHistory = valueHistory.source === "rebuilt" ? valueHistory.points : undefined;
   const periodLabels: Record<ReportPeriod, string> = {
     weekly: t("reports.periodWeek"),
     monthly: t("reports.periodMonth"),
@@ -192,8 +195,9 @@ export default function ReportsPage() {
         holdings,
         currentTotalValueUsd: totals.totalValue,
         period,
+        dailyHistory,
       }),
-    [vault, holdings, totals.totalValue, period]
+    [vault, holdings, totals.totalValue, period, dailyHistory]
   );
 
   const reportTimeline = useMemo(
