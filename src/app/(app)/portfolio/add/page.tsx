@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Suspense, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -51,7 +51,47 @@ interface StablecoinOption {
 
 type TxType = "buy" | "sell" | "receive" | "send";
 
+interface AddPrefill {
+  type: TxType;
+  symbol: string;
+  name: string;
+  coingeckoId: string;
+  price: string;
+}
+
+/**
+ * `/portfolio/add?type=sell&symbol=BTC&name=Bitcoin&id=bitcoin&price=60000`
+ * opens the form filled in, e.g. from a token's detail page. Read from
+ * useSearchParams, not window.location: on a client-side navigation the
+ * window still holds the previous URL while this page first renders.
+ */
+function readPrefill(params: URLSearchParams): AddPrefill | null {
+  const symbol = (params.get("symbol") ?? "").trim().toUpperCase().slice(0, 20);
+  if (!symbol) return null;
+  const rawType = params.get("type");
+  const type: TxType =
+    rawType === "sell" || rawType === "receive" || rawType === "send" ? rawType : "buy";
+  const price = Number(params.get("price"));
+  return {
+    type,
+    symbol,
+    name: (params.get("name") ?? "").slice(0, 80),
+    coingeckoId: (params.get("id") ?? "").trim().toLowerCase().slice(0, 100),
+    price: Number.isFinite(price) && price > 0 ? String(price) : "",
+  };
+}
+
 export default function AddTransactionPage() {
+  return (
+    <Suspense fallback={null}>
+      <AddTransactionForm />
+    </Suspense>
+  );
+}
+
+function AddTransactionForm() {
+  const searchParams = useSearchParams();
+  const [prefill] = useState(() => readPrefill(new URLSearchParams(searchParams.toString())));
   const router = useRouter();
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -63,23 +103,27 @@ export default function AddTransactionPage() {
   const [coinHighlight, setCoinHighlight] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const [type, setType] = useState<TxType>("buy");
-  const [symbol, setSymbol] = useState("");
-  const [name, setName] = useState("");
+  const [type, setType] = useState<TxType>(prefill?.type ?? "buy");
+  const [symbol, setSymbol] = useState(prefill?.symbol ?? "");
+  const [name, setName] = useState(prefill?.name ?? "");
   const [quantity, setQuantity] = useState("");
-  const [pricePerUnit, setPricePerUnit] = useState("");
+  const [pricePerUnit, setPricePerUnit] = useState(prefill?.price ?? "");
   const [transactedAt, setTransactedAt] = useState(toLocalDatetimeString());
   const [feePercent, setFeePercent] = useState("0.1");
-  const [coingeckoId, setCoingeckoId] = useState("");
+  const [coingeckoId, setCoingeckoId] = useState(prefill?.coingeckoId ?? "");
   const [note, setNote] = useState("");
   // Starts enabled to match the initial "buy" type (see the adjustment below).
-  const [settlementEnabled, setSettlementEnabled] = useState(true);
+  const [settlementEnabled, setSettlementEnabled] = useState(
+    !prefill || prefill.type === "buy" || prefill.type === "sell"
+  );
   const [settlementSymbol, setSettlementSymbol] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Track CoinGecko selection to detect manual edits
-  const [selectedCoin, setSelectedCoin] = useState<{ symbol: string; name: string; id: string } | null>(null);
+  const [selectedCoin, setSelectedCoin] = useState<{ symbol: string; name: string; id: string } | null>(
+    prefill?.coingeckoId ? { symbol: prefill.symbol, name: prefill.name, id: prefill.coingeckoId } : null
+  );
 
   // Load coin list once from static JSON
   const { data: coinList } = useQuery<CoinListItem[]>({

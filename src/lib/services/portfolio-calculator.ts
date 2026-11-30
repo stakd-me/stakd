@@ -1,9 +1,9 @@
 import type { VaultData } from "@/lib/crypto/vault-types";
 import { expandTransactionForBalance } from "@/lib/transactions";
-import { BINANCE_SYMBOL_TO_COINGECKO_ID } from "@/lib/pricing/binance-symbol-resolver";
 import { lookupPrice } from "@/lib/pricing/price-map";
 import { buildStablecoinSymbolSet } from "@/lib/constants/stablecoins";
-import { makeAssetKey, normalizeCoingeckoId } from "@/lib/asset-key";
+import { makeAssetKey } from "@/lib/asset-key";
+import { averageCost, resolveCoingeckoId, runCostBasis } from "@/lib/services/cost-basis";
 import { toSafeNumber } from "@/lib/num";
 
 // ── Types ───────────────────────────────────────────────────────────
@@ -48,19 +48,6 @@ export interface TokenHolding {
   unrealizedPL: number;
   unrealizedPLPercent: number;
   realizedPL: number;
-}
-
-/**
- * Auto-resolve coingeckoId from symbol when missing.
- * Uses the curated BINANCE_SYMBOL_TO_COINGECKO_ID map for top assets.
- */
-function resolveCoingeckoId(
-  coingeckoId: string | null | undefined,
-  symbol: string
-): string | null {
-  const normalized = normalizeCoingeckoId(coingeckoId);
-  if (normalized) return normalized;
-  return BINANCE_SYMBOL_TO_COINGECKO_ID[symbol.trim().toUpperCase()] ?? null;
 }
 
 function getHoldingKey(
@@ -122,112 +109,51 @@ export function getHoldings(
   const stablecoinSymbols = buildStablecoinSymbolSet(vault.tokenCategories);
   const costBasisOverrides = buildCostBasisOverrideMap(vault);
 
-  // Group by (tokenSymbol upper + coingeckoId)
-  const groups: Record<string, {
-    symbol: string;
-    tokenName: string;
-    coingeckoId: string | null;
-    buyQty: number;
-    receiveQty: number;
-    sellQty: number;
-    sendQty: number;
-    totalBuyCost: number;
-    totalSellRevenue: number;
-    totalFees: number;
-    receiveCostBasis: number;
-    receiveQtyWithBasis: number;
-  }> = {};
-
-  for (const tx of allTx) {
-    const normalizedCoingeckoId = resolveCoingeckoId(tx.coingeckoId, tx.tokenSymbol);
-    const key = `${tx.tokenSymbol.toUpperCase()}:${normalizedCoingeckoId ?? ""}`;
-    if (!groups[key]) {
-      groups[key] = {
-        symbol: tx.tokenSymbol,
-        tokenName: tx.tokenName,
-        coingeckoId: normalizedCoingeckoId,
-        buyQty: 0,
-        receiveQty: 0,
-        sellQty: 0,
-        sendQty: 0,
-        totalBuyCost: 0,
-        totalSellRevenue: 0,
-        totalFees: 0,
-        receiveCostBasis: 0,
-        receiveQtyWithBasis: 0,
-      };
-    }
-
-    const qty = toSafeNumber(tx.quantity);
-    const cost = toSafeNumber(tx.totalCost);
-    const fee = toSafeNumber(tx.fee || "0");
-
-    groups[key].totalFees += fee;
-
-    if (tx.type === "buy") {
-      groups[key].buyQty += qty;
-      groups[key].totalBuyCost += cost + fee;
-    } else if (tx.type === "receive") {
-      groups[key].receiveQty += qty;
-      if (
-        typeof tx.costBasisUsd === "number" &&
-        Number.isFinite(tx.costBasisUsd) &&
-        tx.costBasisUsd >= 0
-      ) {
-        groups[key].receiveCostBasis += tx.costBasisUsd;
-        groups[key].receiveQtyWithBasis += qty;
-      }
-    } else if (tx.type === "sell") {
-      groups[key].sellQty += qty;
-      groups[key].totalSellRevenue += cost - fee;
-    } else if (tx.type === "send") {
-      groups[key].sendQty += qty;
-    }
-  }
-
+  const { ledgers } = runCostBasis(allTx, stablecoinSymbols);
   const holdings: TokenHolding[] = [];
 
-  for (const g of Object.values(groups)) {
-    const currentQty = g.buyQty + g.receiveQty - g.sellQty - g.sendQty;
-    const isStablecoin = stablecoinSymbols.has(g.symbol.toUpperCase());
-
-    // Include explicit receive cost basis when available (weighted by qty that brought cost)
-    const totalCostForBasis = g.totalBuyCost + g.receiveCostBasis;
-    const qtyWithBasis = g.buyQty + g.receiveQtyWithBasis;
-    const calculatedAvgCostBasis = isStablecoin ? 1 : (qtyWithBasis > 0 ? totalCostForBasis / qtyWithBasis : 0);
+  for (const l of ledgers.values()) {
+    const currentQty = l.qty;
+    const isStablecoin = stablecoinSymbols.has(l.symbol.toUpperCase());
+    const calculatedAvgCostBasis = isStablecoin ? 1 : averageCost(l);
     const avgCostOverrideUsd = getCostBasisOverride(
       costBasisOverrides,
-      g.symbol,
-      g.coingeckoId
+      l.symbol,
+      l.coingeckoId
     );
     const avgCostBasis = avgCostOverrideUsd ?? calculatedAvgCostBasis;
     const investedCostBasis = avgCostOverrideUsd !== null
-      ? avgCostBasis * Math.max(currentQty + g.sellQty, 0)
-      : totalCostForBasis;
-    const priceData = getPrice(priceMap, g.symbol, g.coingeckoId);
+      ? avgCostBasis * Math.max(currentQty + l.sellQty, 0)
+      : l.totalInvested;
+    const priceData = getPrice(priceMap, l.symbol, l.coingeckoId);
     const currentPrice = toSafeNumber(priceData?.usd);
     const change24h = priceData?.change24h ?? null;
 
     const currentValue = Math.max(currentQty, 0) * currentPrice;
     // Stablecoins are the unit of account — P&L is not meaningful.
     const unrealizedPL = isStablecoin ? 0 : Math.max(currentQty, 0) * (currentPrice - avgCostBasis);
-    // "send" transfers reduce inventory but do not realize P/L.
-    const costBasisForSold = g.sellQty * avgCostBasis;
-    const realizedPL = isStablecoin ? 0 : g.totalSellRevenue - costBasisForSold;
+    // Realized P&L is fixed at each sell's date by the cost-basis engine. An
+    // explicit average-cost override is the user saying "my cost was X", so
+    // it applies to every sell.
+    const realizedPL = isStablecoin
+      ? 0
+      : avgCostOverrideUsd !== null
+        ? l.totalSellRevenue - l.sellQty * avgCostOverrideUsd
+        : l.realizedPL;
     const unrealizedPLPercent = isStablecoin ? 0 : (avgCostBasis > 0 && currentQty > 0
       ? ((currentPrice - avgCostBasis) / avgCostBasis) * 100
       : 0);
 
     holdings.push({
-      symbol: g.symbol,
-      tokenName: g.tokenName,
-      coingeckoId: g.coingeckoId,
+      symbol: l.symbol,
+      tokenName: l.tokenName,
+      coingeckoId: l.coingeckoId,
       currentQty: Math.max(currentQty, 0),
-      buyQty: g.buyQty,
-      sellQty: g.sellQty,
-      totalBuyCost: g.totalBuyCost,
-      totalSellRevenue: g.totalSellRevenue,
-      totalFees: g.totalFees,
+      buyQty: l.buyQty,
+      sellQty: l.sellQty,
+      totalBuyCost: l.totalBuyCost,
+      totalSellRevenue: l.totalSellRevenue,
+      totalFees: l.totalFees,
       avgCostBasis,
       avgCostOverrideUsd,
       investedCostBasis,
@@ -288,7 +214,13 @@ export function getHoldings(
       existing.unrealizedPL = isStablecoin
         ? 0
         : existing.currentQty * (existing.currentPrice - existing.avgCostBasis);
-      existing.realizedPL = isStablecoin ? 0 : existing.totalSellRevenue - existing.sellQty * existing.avgCostBasis;
+      // A manual position adds units now; it must not rewrite what past sells
+      // realized. Only an explicit override re-prices them.
+      if (isStablecoin) {
+        existing.realizedPL = 0;
+      } else if (entryAvgCostOverrideUsd !== null) {
+        existing.realizedPL = existing.totalSellRevenue - existing.sellQty * entryAvgCostOverrideUsd;
+      }
       existing.unrealizedPLPercent = !isStablecoin && existing.avgCostBasis > 0 && existing.currentQty > 0
         ? ((existing.currentPrice - existing.avgCostBasis) / existing.avgCostBasis) * 100
         : 0;
@@ -332,6 +264,63 @@ export function getHoldings(
 
   holdings.sort((a, b) => b.currentValue - a.currentValue);
   return holdings;
+}
+
+export interface RealizedTimelinePoint {
+  date: string;
+  cumulativePL: number;
+  symbol: string;
+  pl: number;
+}
+
+/**
+ * Every realized sell in date order with a running total. Reads the same
+ * engine as getHoldings, so its last cumulative value equals the sum of the
+ * holdings' realizedPL (manual entries realize nothing).
+ */
+export function getRealizedTimeline(vault: VaultData): {
+  timeline: RealizedTimelinePoint[];
+  totalRealizedPL: number;
+} {
+  const allTx = vault.transactions.flatMap(expandTransactionForBalance);
+  const stablecoinSymbols = buildStablecoinSymbolSet(vault.tokenCategories);
+  const overrides = buildCostBasisOverrideMap(vault);
+  const { ledgers, events } = runCostBasis(allTx, stablecoinSymbols);
+
+  let cumulativePL = 0;
+  const timeline = events.map((event) => {
+    const ledger = ledgers.get(event.key);
+    const override = ledger
+      ? getCostBasisOverride(overrides, ledger.symbol, ledger.coingeckoId)
+      : null;
+    const pl = override !== null ? event.proceeds - event.quantity * override : event.pl;
+    cumulativePL += pl;
+    return { date: event.date, cumulativePL, symbol: event.symbol, pl };
+  });
+
+  return { timeline, totalRealizedPL: cumulativePL };
+}
+
+/**
+ * Portfolio move over the last 24h, from each holding's 24h price change.
+ * A coin now worth V after moving c% was worth V / (1 + c/100) a day ago, so
+ * its USD move is V − V / (1 + c/100) — not V × c/100, which overstates gains
+ * and understates losses. Holdings with no 24h figure are held flat.
+ */
+export function computeDayChange(holdings: TokenHolding[]): {
+  changeUsd: number;
+  changePercent: number;
+} {
+  let now = 0;
+  let before = 0;
+  for (const h of holdings) {
+    if (h.currentValue <= 0) continue;
+    now += h.currentValue;
+    const c = h.change24h;
+    before += c !== null && Number.isFinite(c) && c > -100 ? h.currentValue / (1 + c / 100) : h.currentValue;
+  }
+  const changeUsd = now - before;
+  return { changeUsd, changePercent: before > 0 ? (changeUsd / before) * 100 : 0 };
 }
 
 // ── Public API ───────────────────────────────────────────────────────

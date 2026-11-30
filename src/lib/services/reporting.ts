@@ -1,6 +1,7 @@
 import type { VaultData, VaultTransaction } from "@/lib/crypto/vault-types";
 import type { TokenHolding } from "@/lib/services/portfolio-calculator";
 import { expandTransactionForBalance } from "@/lib/transactions";
+import { buildStablecoinSymbolSet } from "@/lib/constants/stablecoins";
 import { makeAssetKey, normalizeCoingeckoId, normalizeSymbol } from "@/lib/asset-key";
 import { roundTo, toSafeNumber } from "@/lib/num";
 
@@ -99,7 +100,7 @@ export interface PortfolioPeriodReport {
   timeline: ReportPoint[];
 }
 
-interface SnapshotPoint {
+export interface SnapshotPoint {
   timestamp: number;
   date: string;
   value: number;
@@ -118,7 +119,7 @@ interface DrawdownVolatility {
   annualizedVolatilityPercent: number;
 }
 
-interface CashFlowEvent {
+export interface CashFlowEvent {
   timestamp: number;
   amountUsd: number;
 }
@@ -841,10 +842,24 @@ function computeActivity(
   let tradingTurnoverUsd = 0;
   const flowEvents: CashFlowEvent[] = [];
 
-  for (const tx of transactions) {
+  // Settlement legs count toward capital flow only. A buy paid from USDT
+  // already in the portfolio moves value from one holding to another; when
+  // only the buy leg was counted, the report booked the full price as new
+  // money in and the period P&L lost that amount.
+  for (const tx of transactions.flatMap(expandTransactionForBalance)) {
     const timestamp = new Date(tx.transactedAt).getTime();
     const isBeforeStart = includeStartBoundary ? timestamp < startMs : timestamp <= startMs;
     if (!Number.isFinite(timestamp) || isBeforeStart || timestamp > endMs) {
+      continue;
+    }
+
+    if (tx.isSettlement) {
+      const leg = resolveTransactionUsdAmount({ tx, historicalPriceByAsset });
+      if (leg.amountUsd === null) continue;
+      const legUsd = Math.max(0, leg.amountUsd);
+      const flow = tx.type === "buy" ? legUsd : -legUsd;
+      capitalNetFlowUsd += flow;
+      flowEvents.push({ timestamp, amountUsd: flow });
       continue;
     }
 
@@ -923,7 +938,16 @@ function addTimelinePoint(map: Map<number, number>, timestamp: number, value: nu
   map.set(timestamp, value);
 }
 
-function computeDrawdownAndVolatility(points: ReportPoint[]): DrawdownVolatility {
+/**
+ * Drawdown and volatility of the time-weighted index, not of the raw value.
+ * Each step's return nets out the cash that moved in or out between the two
+ * points: r = (V_now − flow − V_prev) / V_prev. Read off raw value, a deposit
+ * looked like a gain and a withdrawal like a drawdown.
+ */
+export function computeDrawdownAndVolatility(
+  points: ReportPoint[],
+  flowEvents: CashFlowEvent[] = []
+): DrawdownVolatility {
   if (points.length < 2) {
     return {
       maxDrawdownPercent: 0,
@@ -931,25 +955,40 @@ function computeDrawdownAndVolatility(points: ReportPoint[]): DrawdownVolatility
     };
   }
 
-  let peak = points[0].value;
+  const flows = [...flowEvents].sort((a, b) => a.timestamp - b.timestamp);
+  let flowIndex = 0;
+  let index = 1;
+  let peak = 1;
   let maxDrawdown = 0;
   const returns: number[] = [];
   const stepDays: number[] = [];
 
+  const firstMs = new Date(points[0].date).getTime();
+  while (flowIndex < flows.length && flows[flowIndex].timestamp <= firstMs) flowIndex += 1;
+
   for (let i = 1; i < points.length; i++) {
     const current = points[i];
     const previous = points[i - 1];
+    const currentMs = new Date(current.date).getTime();
 
-    peak = Math.max(peak, current.value);
-    if (peak > 0) {
-      const drawdown = ((peak - current.value) / peak) * 100;
-      if (drawdown > maxDrawdown) maxDrawdown = drawdown;
+    let flow = 0;
+    while (flowIndex < flows.length && flows[flowIndex].timestamp <= currentMs) {
+      flow += flows[flowIndex].amountUsd;
+      flowIndex += 1;
     }
 
     if (previous.value > 0) {
-      returns.push((current.value - previous.value) / previous.value);
-      const step = (new Date(current.date).getTime() - new Date(previous.date).getTime()) / MS_PER_DAY;
+      const r = (current.value - flow - previous.value) / previous.value;
+      returns.push(r);
+      index *= 1 + r;
+      const step = (currentMs - new Date(previous.date).getTime()) / MS_PER_DAY;
       if (step > 0) stepDays.push(step);
+    }
+
+    peak = Math.max(peak, index);
+    if (peak > 0) {
+      const drawdown = ((peak - index) / peak) * 100;
+      if (drawdown > maxDrawdown) maxDrawdown = drawdown;
     }
   }
 
@@ -1107,7 +1146,7 @@ function computeWindow(
           { date: new Date(effectiveStartMs).toISOString(), value: startValue },
           { date: new Date(endMs).toISOString(), value: endValue },
         ];
-  const drawdownVolatility = computeDrawdownAndVolatility(riskSeries);
+  const drawdownVolatility = computeDrawdownAndVolatility(riskSeries, activityWithFlow.flowEvents);
 
   return {
     summary: {
@@ -1199,6 +1238,8 @@ function computePeriodLeaders(params: {
   startMs: number;
   endMs: number;
   includeStartBoundaryInFlow?: boolean;
+  /** Left out of the ranking: a stablecoin "returning 0%" is not a performer. */
+  stablecoinSymbols?: Set<string>;
 }): {
   bestPerformer: ReportLeader | null;
   worstPerformer: ReportLeader | null;
@@ -1255,7 +1296,12 @@ function computePeriodLeaders(params: {
         hasMeaningfulData: startValue > 0 || endValue > 0 || netFlowUsd !== 0,
       };
     })
-    .filter((row) => row.symbol.length > 0 && row.hasMeaningfulData)
+    .filter(
+      (row) =>
+        row.symbol.length > 0 &&
+        row.hasMeaningfulData &&
+        !params.stablecoinSymbols?.has(row.symbol.toUpperCase())
+    )
     .sort((a, b) => {
       if (b.returnPercent !== a.returnPercent) {
         return b.returnPercent - a.returnPercent;
@@ -1322,16 +1368,48 @@ function determineDataQuality(params: {
   };
 }
 
+/**
+ * Daily points rebuilt from the log and public closes (see value-history.ts)
+ * replace the recorded snapshots wherever they reach; snapshots only fill in
+ * before the first daily point. Snapshots exist only for days the app was
+ * open, so start values, drawdown and volatility read from them were
+ * estimated across gaps; daily points make them exact.
+ */
+export function mergeDailyHistory(
+  snapshots: SnapshotPoint[],
+  daily: { date: string; value: number; breakdown?: Record<string, number> }[] | undefined
+): SnapshotPoint[] {
+  if (!daily || daily.length < 2) return snapshots;
+  const points: SnapshotPoint[] = daily
+    .map((point) => {
+      const timestamp = new Date(point.date).getTime();
+      if (!Number.isFinite(timestamp) || !Number.isFinite(point.value)) return null;
+      return {
+        timestamp,
+        date: new Date(timestamp).toISOString(),
+        value: point.value,
+        breakdownValues: point.breakdown ?? {},
+      };
+    })
+    .filter((point): point is SnapshotPoint => point !== null)
+    .sort((a, b) => a.timestamp - b.timestamp);
+  if (points.length < 2) return snapshots;
+  const firstDaily = points[0].timestamp;
+  return [...snapshots.filter((snapshot) => snapshot.timestamp < firstDaily), ...points];
+}
+
 export function computePortfolioReport(params: {
   vault: VaultData;
   holdings: TokenHolding[];
   currentTotalValueUsd: number;
   period: ReportPeriod;
   referenceDate?: Date;
+  /** Daily value history rebuilt from the log; preferred over snapshots where present. */
+  dailyHistory?: { date: string; value: number; breakdown?: Record<string, number> }[];
 }): PortfolioPeriodReport {
   const referenceDate = params.referenceDate ?? new Date();
   const boundaries = getBoundaries(params.period, referenceDate, params.vault);
-  const normalizedSnapshots = normalizeSnapshots(params.vault);
+  const normalizedSnapshots = mergeDailyHistory(normalizeSnapshots(params.vault), params.dailyHistory);
   const historicalPriceByAsset = buildHistoricalPriceSeriesByAsset({
     transactions: params.vault.transactions,
     snapshots: normalizedSnapshots,
@@ -1465,6 +1543,7 @@ export function computePortfolioReport(params: {
     endMs: boundaries.end.getTime(),
     includeStartBoundaryInFlow:
       currentWindowOptions?.includeStartBoundaryInActivity ?? true,
+    stablecoinSymbols: buildStablecoinSymbolSet(params.vault.tokenCategories),
   });
 
   const dataQuality = determineDataQuality({

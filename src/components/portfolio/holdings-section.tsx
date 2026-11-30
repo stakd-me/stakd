@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTranslation } from "@/hooks/use-translation";
-import { cn, formatCrypto, formatUsd, formatUsdPrice } from "@/lib/utils";
+import { cn, formatCrypto, formatPercent, formatSignedUsd, formatUsd, formatUsdPrice } from "@/lib/utils";
 import { Copy, Minus, Package, Pencil, Plus } from "lucide-react";
 import { PriceFlash } from "@/components/ui/price-flash";
 import type { BreakdownItem } from "@/components/portfolio/types";
 import { usePrivacy } from "@/hooks/use-privacy";
+import { assetHref } from "@/lib/services/asset-detail";
 
 type HoldingActionType = "buy" | "sell";
 
@@ -34,11 +35,10 @@ function Change24hBadge({ value }: { value: number | null }) {
     <span
       className={cn(
         "text-caption",
-        value >= 0 ? "text-status-positive" : "text-status-negative"
+        value > 0 ? "text-status-positive" : value < 0 ? "text-status-negative" : "text-text-muted"
       )}
     >
-      {value >= 0 ? "+" : ""}
-      {value.toFixed(1)}%
+      {formatPercent(value, { digits: 1, signed: true })}
     </span>
   );
 }
@@ -95,12 +95,16 @@ export function HoldingsSection({
                 return (
                   <div
                     key={holdingKey}
-                    className="rounded-lg border border-border-subtle bg-bg-card p-4"
+                    className="border border-border-subtle bg-bg-card p-4"
                   >
                     {/* Header: token + holdings value */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-body font-semibold text-text-primary">{item.symbol}</p>
+                        <p className="text-body font-semibold text-text-primary">
+                          <Link href={assetHref(item.symbol, item.coingeckoId)} className="hover:text-accent hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                            {item.symbol}
+                          </Link>
+                        </p>
                         <p className="truncate text-caption text-text-muted">
                           {item.tokenName}
                         </p>
@@ -110,7 +114,7 @@ export function HoldingsSection({
                           <PriceFlash value={item.value}>{mask(formatUsd(item.value))}</PriceFlash>
                         </p>
                         <p className="font-mono text-num-sm tabular text-text-muted">
-                          {mask(formatCrypto(item.quantity))} · {item.percent.toFixed(1)}%
+                          {mask(formatCrypto(item.quantity))} · {formatPercent(item.percent, { digits: 1 })}
                         </p>
                       </div>
                     </div>
@@ -136,16 +140,16 @@ export function HoldingsSection({
                         </p>
                         <p
                           className={cn(
-                            item.unrealizedPL >= 0
+                            item.unrealizedPL > 0
                               ? "text-status-positive"
-                              : "text-status-negative"
+                              : item.unrealizedPL < 0
+                                ? "text-status-negative"
+                                : "text-text-secondary"
                           )}
                         >
-                          {item.unrealizedPL >= 0 ? "+" : ""}
-                          {mask(formatUsd(item.unrealizedPL))}
+                          {mask(formatSignedUsd(item.unrealizedPL))}
                           <span className="ml-1 text-caption">
-                            ({item.unrealizedPLPercent >= 0 ? "+" : ""}
-                            {item.unrealizedPLPercent.toFixed(1)}%)
+                            {formatPercent(item.unrealizedPLPercent, { digits: 1, signed: true })}
                           </span>
                         </p>
                       </div>
@@ -155,13 +159,14 @@ export function HoldingsSection({
                         </p>
                         <p
                           className={cn(
-                            item.realizedPL >= 0
+                            item.realizedPL > 0
                               ? "text-status-positive"
-                              : "text-status-negative"
+                              : item.realizedPL < 0
+                                ? "text-status-negative"
+                                : "text-text-secondary"
                           )}
                         >
-                          {item.realizedPL >= 0 ? "+" : ""}
-                          {mask(formatUsd(item.realizedPL))}
+                          {mask(formatSignedUsd(item.realizedPL))}
                         </p>
                       </div>
                       <div>
@@ -275,7 +280,9 @@ export function HoldingsSection({
                       <Fragment key={holdingKey}>
                         <tr className="font-mono tabular text-text-secondary">
                           <th scope="row" className="py-2.5 pr-4 text-left font-sans text-body font-semibold text-text-primary">
-                            {item.symbol}
+                            <Link href={assetHref(item.symbol, item.coingeckoId)} className="hover:text-accent hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                              {item.symbol}
+                            </Link>
                           </th>
                           {/* Price + 24h change */}
                           <td className="py-3 pr-4 text-right">
@@ -288,7 +295,7 @@ export function HoldingsSection({
                               <PriceFlash value={item.value}>{mask(formatUsd(item.value))}</PriceFlash>
                             </div>
                             <div className="text-num-sm text-text-muted">
-                              {mask(formatCrypto(item.quantity))} · {item.percent.toFixed(1)}%
+                              {mask(formatCrypto(item.quantity))} · {formatPercent(item.percent, { digits: 1 })}
                             </div>
                           </td>
                           <td className="py-3 pr-4 text-right">
@@ -297,28 +304,29 @@ export function HoldingsSection({
                           <td
                             className={cn(
                               "py-3 pr-4 text-right",
-                              item.unrealizedPL >= 0
+                              item.unrealizedPL > 0
                                 ? "text-status-positive"
-                                : "text-status-negative"
+                                : item.unrealizedPL < 0
+                                  ? "text-status-negative"
+                                  : "text-text-secondary"
                             )}
                           >
-                            {item.unrealizedPL >= 0 ? "+" : ""}
-                            {mask(formatUsd(item.unrealizedPL))}
+                            {mask(formatSignedUsd(item.unrealizedPL))}
                             <span className="ml-1 text-caption">
-                              ({item.unrealizedPLPercent >= 0 ? "+" : ""}
-                              {item.unrealizedPLPercent.toFixed(1)}%)
+                              {formatPercent(item.unrealizedPLPercent, { digits: 1, signed: true })}
                             </span>
                           </td>
                           <td
                             className={cn(
                               "py-3 pr-4 text-right",
-                              item.realizedPL >= 0
+                              item.realizedPL > 0
                                 ? "text-status-positive"
-                                : "text-status-negative"
+                                : item.realizedPL < 0
+                                  ? "text-status-negative"
+                                  : "text-text-secondary"
                             )}
                           >
-                            {item.realizedPL >= 0 ? "+" : ""}
-                            {mask(formatUsd(item.realizedPL))}
+                            {mask(formatSignedUsd(item.realizedPL))}
                           </td>
                           <td className="py-3 pr-4 text-right">
                             {item.totalFees > 0 ? mask(formatUsd(item.totalFees)) : "-"}

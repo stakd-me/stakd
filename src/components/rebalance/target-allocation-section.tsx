@@ -1,5 +1,7 @@
 "use client";
 
+import { getDeviationColor } from "@/components/rebalance/helpers";
+
 import { useState, useRef, useCallback, useId } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ import {
   Layers,
   ArrowUpDown,
 } from "lucide-react";
-import { cn, formatUsd } from "@/lib/utils";
+import { cn, formatPercent, formatPoints, formatUsd } from "@/lib/utils";
 import { useTranslation } from "@/hooks/use-translation";
 import { useClickOutside } from "@/hooks/use-click-outside";
 import type {
@@ -220,33 +222,13 @@ export function TargetAllocationSection({
   );
   const canSaveTargets = !savePending && totalPercent <= 100 && hasValidTargets;
   const clampedTotalPercent = Math.min(Math.max(totalPercent, 0), 100);
-  const totalStatusClass =
-    totalPercent > 100
-      ? "text-status-negative"
-      : totalPercent === 100
-        ? "text-status-positive"
-        : totalPercent > 0
-          ? "text-status-warning"
-          : "text-text-muted";
-  const progressBarClass =
-    totalPercent > 100
-      ? "bg-status-negative"
-      : totalPercent === 100
-        ? "bg-status-positive"
-        : totalPercent > 0
-          ? "bg-status-warning"
-          : "bg-text-dim";
+  // Over 100% blocks saving: a crossed threshold, so `warn`. A complete
+  // or partial allocation is just a figure (it was green at exactly 100%).
+  const totalStatusClass = totalPercent > 100 ? "text-status-warning" : "text-text-primary";
+  const progressBarClass = totalPercent > 100 ? "bg-status-warning" : "bg-ink";
 
-  const getDeviationClass = (diff: number | null): string => {
-    if (diff === null) return "text-text-muted";
-    const abs = Math.abs(diff);
-    if (abs <= 1) return "text-text-muted";
-    if (diff > 0) {
-      if (abs <= 5) return "text-status-warning";
-      return "text-status-negative";
-    }
-    return "text-status-info";
-  };
+  const getDeviationClass = (diff: number | null): string =>
+    diff === null ? "text-text-muted" : getDeviationColor(diff);
 
   return (
     <Card>
@@ -520,20 +502,20 @@ export function TargetAllocationSection({
                       title={
                         currentPercent === null
                           ? t("common.noData")
-                          : `${t("rebalance.current")}: ${currentPercent.toFixed(1)}%`
+                          : `${t("rebalance.current")}: ${formatPercent(currentPercent, { digits: 1 })}`
                       }
                     >
-                      {currentPercent === null ? "—" : `${currentPercent.toFixed(1)}%`}
+                      {currentPercent === null ? "—" : formatPercent(currentPercent, { digits: 1 })}
                     </span>
                     <span
                       className={`w-[calc(25%-0.25rem)] text-right font-mono text-caption tabular md:w-24 md:text-body ${getDeviationClass(diff)}`}
                       title={
                         diff === null
                           ? t("common.noData")
-                          : `${t("rebalance.deviation")}: ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%`
+                          : `${t("rebalance.deviation")}: ${formatPoints(diff)}`
                       }
                     >
-                      {diff === null ? "—" : `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%`}
+                      {diff === null ? "—" : formatPoints(diff)}
                     </span>
 
                     <Button

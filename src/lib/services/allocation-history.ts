@@ -291,3 +291,53 @@ export function formatAllocationUpdateDate(
   }
   return snapshot.weekStart;
 }
+
+/**
+ * Weekly allocation rows read off the daily history rebuilt from the log
+ * (value-history.ts): one per Monday, plus today. Recorded snapshots only
+ * exist for weeks the app was open after Monday 00:01 UTC; this fills every
+ * week the daily series reaches. Recorded weeks outside it are kept.
+ */
+export function mergeWeeklyFromDaily(
+  recorded: VaultAllocationSnapshot[],
+  daily: { date: string; value: number; breakdown?: Record<string, number> }[]
+): VaultAllocationSnapshot[] {
+  const rebuilt: VaultAllocationSnapshot[] = [];
+  daily.forEach((point, index) => {
+    const at = new Date(point.date);
+    const isLast = index === daily.length - 1;
+    if (!point.breakdown || (at.getUTCDay() !== 1 && !isLast)) return;
+    const total = Object.values(point.breakdown).reduce((sum, v) => sum + Math.max(v, 0), 0);
+    if (total <= 0) return;
+    const weekStart = toUtcDateKey(getUtcWeekStart(at));
+    const allocations: VaultAllocationSnapshotItem[] = Object.entries(point.breakdown)
+      .filter(([, value]) => value > 0)
+      .map(([key, value]) => {
+        const [symbol = "", coingeckoId = ""] = key.split(":");
+        return {
+          symbol: normalizeSymbol(symbol),
+          tokenName: normalizeSymbol(symbol),
+          coingeckoId: coingeckoId || null,
+          valueUsd: roundMoney(value),
+          percent: roundPercent((value / total) * 100),
+        };
+      })
+      .sort((a, b) => b.valueUsd - a.valueUsd);
+    rebuilt.push({
+      id: `rebuilt-${weekStart}`,
+      weekStart,
+      updatedAt: at.toISOString(),
+      capturedAt: at.toISOString(),
+      totalValueUsd: roundMoney(total),
+      allocations,
+    });
+  });
+  if (rebuilt.length === 0) return recorded;
+  // Today's row and a Monday row can share a week; keep the later one.
+  const byWeek = new Map<string, VaultAllocationSnapshot>();
+  for (const snapshot of rebuilt) byWeek.set(snapshot.weekStart, snapshot);
+  const covered = new Set(byWeek.keys());
+  const firstRebuilt = rebuilt[0].weekStart;
+  const kept = recorded.filter((s) => !covered.has(s.weekStart) && s.weekStart < firstRebuilt);
+  return [...kept, ...byWeek.values()];
+}

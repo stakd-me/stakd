@@ -19,7 +19,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SectionNavigator, SectionPanel } from "@/components/ui/section-navigator";
-import { cn, formatTimeAgo } from "@/lib/utils";
+import { formatTimeAgo } from "@/lib/utils";
 import { Plus, Search, Download, Upload } from "lucide-react";
 import { TokenListSkeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/hooks/use-translation";
@@ -65,18 +65,9 @@ function getHeldDurationBadge(firstBuyDate: string | null) {
   const heldDuration = getHeldDuration(firstBuyDate);
   if (!heldDuration) return "-";
 
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-sm px-2 py-0.5 text-caption font-semibold",
-        heldDuration.days >= 365
-          ? "bg-status-positive-soft text-status-positive"
-          : "bg-status-warning-soft text-status-warning"
-      )}
-    >
-      {heldDuration.label}
-    </span>
-  );
+  // Plain figure: how long something has been held is not good or bad
+  // news, so it is not tinted (it was green past a year, amber before).
+  return <span className="font-mono text-num-sm tabular text-text-muted">{heldDuration.label}</span>;
 }
 
 export default function PortfolioPage() {
@@ -507,7 +498,7 @@ export default function PortfolioPage() {
             {t("portfolio.subtitle")}
             {lastPriceUpdate && now - new Date(lastPriceUpdate).getTime() > 60_000 && (
               <span className="ml-2 text-caption text-status-warning">
-                · {t("dashboard.prices", { time: formatTimeAgo(new Date(lastPriceUpdate)) })}
+                · {t("dashboard.prices", { time: formatTimeAgo(new Date(lastPriceUpdate), now) })}
               </span>
             )}
           </p>
@@ -523,7 +514,6 @@ export default function PortfolioPage() {
       <SectionNavigator
         baseId={sectionsBaseId}
         label={t("portfolio.focusView")}
-        description={t("portfolio.subtitle")}
         value={activeSection}
         onChange={setActiveSection}
         options={sectionOptions}

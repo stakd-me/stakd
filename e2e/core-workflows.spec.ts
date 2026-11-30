@@ -43,8 +43,8 @@ test.describe.serial("core portfolio workflows", () => {
     await page.getByPlaceholder("Token symbol (e.g. ETH)").fill("BTC");
     await page.getByPlaceholder("Target %").fill("100");
     await page.getByRole("button", { name: "Save Targets" }).first().click();
-    // The three phases are a stepper now, not a tab strip.
-    await expect(page.getByRole("button", { name: /Analysis/ })).toBeVisible();
+    // Plan / Targets / History tabs; saving targets leaves Plan one click away.
+    await expect(page.getByRole("tab", { name: /Plan/ })).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath("rebalance-desktop.png"),
       fullPage: true,

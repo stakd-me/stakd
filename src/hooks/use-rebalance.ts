@@ -138,7 +138,6 @@ export function useRebalance() {
     showAnalysisPhase,
     showExecutionPhase,
     phaseOptions,
-    phaseSteps,
   } = useRebalancePhases({
     activePhase,
     setActivePhase,
@@ -148,11 +147,8 @@ export function useRebalance() {
     groups,
     categories,
     logs,
-    allAlerts,
-    concentrationAlerts,
     targetedSuggestions,
     untargetedSuggestions,
-    suggestionsData,
     activeSessions,
     pastSessions,
   });
@@ -240,7 +236,6 @@ export function useRebalance() {
     showAnalysisPhase,
     showExecutionPhase,
     phaseOptions,
-    phaseSteps,
 
     // Handlers
     handleToggleTargetExpanded,

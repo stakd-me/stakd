@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { Stepper } from "@/components/ui/stepper";
+import { SectionNavigator, SectionPanel } from "@/components/ui/section-navigator";
 import { StatusPill } from "@/components/ui/status-pill";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { formatTimeAgo } from "@/lib/utils";
@@ -43,6 +43,8 @@ const DcaScheduleSection = dynamic(
 const RebalanceHistorySection = dynamic(
   () => import("@/components/rebalance/rebalance-history-section").then((m) => ({ default: m.RebalanceHistorySection })),
 );
+
+const TABS_ID = "rebalance-tabs";
 
 // ── Page Component ──────────────────────────────────────────────
 
@@ -125,17 +127,37 @@ export default function RebalancePage() {
         </div>
       )}
 
-      <Stepper
+      <SectionNavigator
+        baseId={TABS_ID}
         label={t("rebalance.focusView")}
         value={rb.activePhase}
         onChange={(value) => {
           rb.setActivePhase(value);
           rb.setPhaseInitialized(true);
         }}
-        steps={rb.phaseSteps}
+        options={rb.phaseOptions}
       />
 
-      <section aria-label={t("rebalance.focusView")} className="space-y-6">
+      <SectionPanel baseId={TABS_ID} value={rb.activePhase} className="space-y-6">
+      {rb.showAnalysisPhase && rb.targets.length === 0 && rb.vault.rebalanceTargets.length === 0 ? (
+        <EmptyState
+          title={t("rebalance.emptyState")}
+          description={t("rebalance.noTargetsYet")}
+          action={
+            <Button
+              size="sm"
+              onClick={() => {
+                rb.setActivePhase("setup");
+                rb.setPhaseInitialized(true);
+              }}
+            >
+              {t("rebalance.tabTargets")}
+            </Button>
+          }
+          className="py-12"
+        />
+      ) : null}
+
       {/* ── 3. Target Allocation ─────────────────────────────── */}
       {rb.showSetupPhase && (
         <TargetAllocationSection
@@ -251,6 +273,7 @@ export default function RebalancePage() {
           onExportReport={rb.handleExportReport}
           onExportCsv={rb.handleExportCsv}
           formatSuggestionTradeQuantity={rb.formatSuggestionTradeQuantity}
+          holdZonePercent={rb.suggestionsData.summary?.driftThresholdPercent}
         />
       )}
 
@@ -263,12 +286,12 @@ export default function RebalancePage() {
       ) : null}
 
       {/* ── 7. Execution Plan ────────────────────────────────── */}
-      {rb.showExecutionPhase && rb.suggestionsData?.executionSteps && rb.suggestionsData.executionSteps.length > 0 && !rb.suggestionsData.summary?.isWellBalanced && (
+      {rb.showAnalysisPhase && rb.suggestionsData?.executionSteps && rb.suggestionsData.executionSteps.length > 0 && !rb.suggestionsData.summary?.isWellBalanced && (
         <ExecutionPlanSection steps={rb.suggestionsData.executionSteps} />
       )}
 
       {/* ── DCA Schedule ─────────────────────────────────────── */}
-      {rb.showExecutionPhase &&
+      {rb.showAnalysisPhase &&
       rb.suggestionsData?.dcaChunks &&
       rb.suggestionsData.dcaChunks.length > 0 ? (
         <DcaScheduleSection
@@ -278,7 +301,7 @@ export default function RebalancePage() {
         />
       ) : null}
 
-      {rb.showExecutionPhase ? (
+      {rb.showAnalysisPhase ? (
         <ActiveSessionsSection
           showStartExecutionCallout={
             rb.hasActionableSuggestions &&
@@ -320,27 +343,7 @@ export default function RebalancePage() {
       {/* ── 15. Rebalance History ────────────────────────────── */}
       {rb.showExecutionPhase ? <RebalanceHistorySection logs={rb.logs} /> : null}
 
-      {/* ── 16. Empty state ──────────────────────────────────── */}
-      {(!rb.suggestionsData || rb.suggestionsData.targets.length === 0) &&
-        rb.targets.length === 0 && (
-          <EmptyState
-            title={t("rebalance.emptyState")}
-            description={t("rebalance.emptyStateHelp")}
-            action={
-              <Button
-                size="sm"
-                onClick={() => {
-                  rb.setActivePhase("setup");
-                  rb.setPhaseInitialized(true);
-                }}
-              >
-                {t("rebalance.phaseSetup")}
-              </Button>
-            }
-            className="py-12"
-          />
-        )}
-      </section>
+      </SectionPanel>
 
       {/* ── Confirm Dialog ───────────────────────────────────── */}
       <ConfirmDialog

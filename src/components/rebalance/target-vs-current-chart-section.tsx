@@ -1,5 +1,7 @@
 "use client";
 
+import { formatPercent } from "@/lib/utils";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AccessibleChartFrame } from "@/components/ui/accessible-chart-frame";
 import { useChartTheme } from "@/hooks/use-chart-theme";
@@ -41,7 +43,7 @@ export function TargetVsCurrentChartSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("rebalance.targetVsCurrent")}</CardTitle>
+        <CardTitle className="text-label uppercase">{t("rebalance.targetVsCurrent")}</CardTitle>
       </CardHeader>
       <CardContent>
         <AccessibleChartFrame
@@ -83,7 +85,7 @@ export function TargetVsCurrentChartSection({
                     cornerRadius: 8,
                     callbacks: {
                       label: (item) =>
-                        `${item.dataset.label}: ${(item.raw as number).toFixed(1)}%`,
+                        `${item.dataset.label}: ${formatPercent(item.raw as number, { digits: 1 })}`,
                     },
                   },
                 },

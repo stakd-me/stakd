@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useVaultStore } from "@/lib/store";
 import { usePrices } from "@/hooks/use-prices";
 import {
+  computeDayChange,
   getHoldings,
   summarizeHoldings,
 } from "@/lib/services/portfolio-calculator";
@@ -87,15 +88,12 @@ export function usePortfolio() {
     let totalUnrealizedPL = 0;
     let totalRealizedPL = 0;
     let totalFeesPaid = 0;
-    let weightedChange24h = 0;
 
+    const day = computeDayChange(holdings);
     for (const h of holdings) {
       totalUnrealizedPL += h.unrealizedPL;
       totalRealizedPL += h.realizedPL;
       totalFeesPaid += h.totalFees;
-      if (h.change24h !== null && summary.totalValueUsd > 0) {
-        weightedChange24h += (h.currentValue / summary.totalValueUsd) * h.change24h;
-      }
     }
 
     return {
@@ -104,7 +102,8 @@ export function usePortfolio() {
       totalUnrealizedPL,
       totalRealizedPL,
       totalFeesPaid,
-      change24h: weightedChange24h,
+      change24h: day.changePercent,
+      change24hUsd: day.changeUsd,
     };
   }, [holdings, summary.totalValueUsd]);
 

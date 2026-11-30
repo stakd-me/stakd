@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 // reserved for the single action a screen exists to start — never two in
 // one region. `destructive` is outline-only, because a filled red block is
 // what a person clicks by reflex.
-const buttonVariants = cva(
+const buttonVariantsBase = cva(
   cn(
     "inline-flex items-center justify-center gap-2 rounded-md border border-transparent font-semibold",
     "transition-colors duration-[120ms] ease-out",
@@ -37,9 +37,18 @@ const buttonVariants = cva(
   }
 );
 
+/**
+ * cva concatenates, so the base `border-transparent` and a variant's
+ * `border-border` both land in the class list and CSS order decides. Button
+ * ran the result through cn(), but every `<Link className={buttonVariants()}>`
+ * did not, and outline links lost their border. Merging here fixes both.
+ */
+const buttonVariants = (props?: Parameters<typeof buttonVariantsBase>[0]) =>
+  cn(buttonVariantsBase(props));
+
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+    VariantProps<typeof buttonVariantsBase> {}
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, ...props }, ref) => {
