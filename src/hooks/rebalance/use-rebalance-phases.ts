@@ -3,11 +3,9 @@
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "@/hooks/use-translation";
 import type {
-  Alert,
   RebalanceLog,
   RebalanceSession,
   Suggestion,
-  SuggestionsData,
   TargetRow,
   TokenCategory,
   TokenGroup,
@@ -24,11 +22,8 @@ interface RebalancePhaseInputs {
   groups: TokenGroup[];
   categories: TokenCategory[];
   logs: RebalanceLog[];
-  allAlerts: Alert[];
-  concentrationAlerts: Alert[];
   targetedSuggestions: Suggestion[];
   untargetedSuggestions: Suggestion[];
-  suggestionsData: SuggestionsData | undefined;
   activeSessions: RebalanceSession[];
   pastSessions: RebalanceSession[];
 }
@@ -46,51 +41,33 @@ export function useRebalancePhases({
   groups,
   categories,
   logs,
-  allAlerts,
-  concentrationAlerts,
   targetedSuggestions,
   untargetedSuggestions,
-  suggestionsData,
   activeSessions,
   pastSessions,
 }: RebalancePhaseInputs) {
   const { t } = useTranslation();
 
+  // Tabs: Plan ("analysis"), Targets ("setup"), History ("execution").
+  // Land on Plan once there are targets to plan against, else on Targets.
   useEffect(() => {
     if (phaseInitialized) return;
-
-    if (activeSessions.length > 0) {
-      setActivePhase("execution");
-      setPhaseInitialized(true);
-      return;
-    }
-
-    // Analysis compares holdings with targets, so it is only a sensible
-    // landing spot once targets exist. A concentration alert alone used to
-    // send a target-less user there, to a banner saying "on target".
-    if (targets.length > 0 && (targetedSuggestions.length > 0 || allAlerts.length > 0)) {
+    if (targets.length > 0 || activeSessions.length > 0) {
       setActivePhase("analysis");
       setPhaseInitialized(true);
       return;
     }
-
-    if (
-      targets.length > 0 ||
-      untargetedSuggestions.length > 0 ||
-      groups.length > 0 ||
-      categories.length > 0
-    ) {
+    if (untargetedSuggestions.length > 0 || groups.length > 0 || categories.length > 0) {
+      setActivePhase("setup");
       setPhaseInitialized(true);
     }
   }, [
     activeSessions.length,
-    allAlerts.length,
     categories.length,
     groups.length,
     phaseInitialized,
     setActivePhase,
     setPhaseInitialized,
-    targetedSuggestions.length,
     targets.length,
     untargetedSuggestions.length,
   ]);
@@ -99,64 +76,39 @@ export function useRebalancePhases({
   const showAnalysisPhase = activePhase === "analysis";
   const showExecutionPhase = activePhase === "execution";
 
-  const setupPhaseCount =
-    targets.length +
-    untargetedSuggestions.length +
-    groups.length +
-    categories.length;
+  const setupPhaseCount = targets.length;
+  // Plan counts what asks for action: trades to make and sessions under way.
   const analysisPhaseCount =
-    targetedSuggestions.length + concentrationAlerts.length;
-  // DCA chunks and the session log belong to Execute, where they are read.
-  const executionPhaseCount =
-    (suggestionsData?.executionSteps?.length ?? 0) +
-    (suggestionsData?.dcaChunks?.length ?? 0) +
-    activeSessions.length +
-    pastSessions.length +
-    logs.length;
+    targetedSuggestions.filter((s) => s.action !== "hold").length + activeSessions.length;
+  const executionPhaseCount = pastSessions.length + logs.length;
   const phaseOptions = useMemo(
     () => [
       {
-        value: "setup" as const,
-        label: t("rebalance.phaseSetup"),
-        count: setupPhaseCount,
-      },
-      {
         value: "analysis" as const,
-        label: t("rebalance.phaseAnalysis"),
+        label: t("rebalance.tabPlan"),
+        description: t("rebalance.tabPlanHelp"),
         count: analysisPhaseCount,
       },
       {
+        value: "setup" as const,
+        label: t("rebalance.tabTargets"),
+        description: t("rebalance.tabTargetsHelp"),
+        count: setupPhaseCount,
+      },
+      {
         value: "execution" as const,
-        label: t("rebalance.phaseExecution"),
+        label: t("rebalance.tabHistory"),
+        description: t("rebalance.tabHistoryHelp"),
         count: executionPhaseCount,
       },
     ],
-    [
-      analysisPhaseCount,
-      executionPhaseCount,
-      setupPhaseCount,
-      t,
-    ]
+    [analysisPhaseCount, executionPhaseCount, setupPhaseCount, t]
   );
-
-  // A step is done once the flow has moved past it, which is what a
-  // stepper's tick means — not "this section has rows in it".
-  const phaseSteps = useMemo(() => {
-    const order: RebalancePhase[] = ["setup", "analysis", "execution"];
-    const activeIndex = order.indexOf(activePhase);
-    return phaseOptions.map((option, index) => ({
-      id: option.value,
-      title: option.label,
-      count: option.count,
-      done: index < activeIndex,
-    }));
-  }, [activePhase, phaseOptions]);
 
   return {
     showSetupPhase,
     showAnalysisPhase,
     showExecutionPhase,
     phaseOptions,
-    phaseSteps,
   };
 }

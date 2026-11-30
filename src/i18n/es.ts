@@ -1061,6 +1061,13 @@ const es: Record<TranslationKeys, string> = {
   "asset.invested": "Invertido {amount}",
   "asset.costOverride": "Coste medio fijado a mano",
   "asset.noTransactions": "Aún no hay operaciones para este activo.",
+  "rebalance.tabPlan": "Plan de acción",
+  "rebalance.tabTargets": "Objetivos",
+  "rebalance.tabHistory": "Historial",
+  "rebalance.tabPlanHelp": "Dónde estás frente a tus objetivos y las operaciones que cierran la diferencia.",
+  "rebalance.tabTargetsHelp": "La asignación que buscas y los grupos y categorías que hay detrás.",
+  "rebalance.tabHistoryHelp": "Sesiones terminadas, instantáneas registradas y la calculadora de escenarios.",
+  "rebalance.noTargetsYet": "Define primero los objetivos: el plan compara tus posiciones con ellos.",
 };
 
 export default es;

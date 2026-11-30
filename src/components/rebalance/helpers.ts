@@ -1,43 +1,25 @@
-export function getDeviationColor(deviation: number) {
-  const abs = Math.abs(deviation);
-  if (abs <= 1) return "text-text-subtle";
-  if (deviation > 0) {
-    if (abs <= 5) return "text-status-warning";
-    return "text-status-negative";
-  }
-  return "text-status-info";
-}
+// Structured Signal: drift is a threshold, not money, so it is never
+// pos/neg; it turns `warn` only once it leaves the hold zone. Buy and sell
+// are directions, not gains and losses, so they carry a glyph (see
+// RebalanceActionChip), never green and red. Concentration is `caution`.
 
-export function getDeviationBg(deviation: number) {
+export function getDeviationColor(deviation: number, holdZonePercent = 5) {
   const abs = Math.abs(deviation);
-  if (abs <= 1) return "bg-bg-card/40";
-  if (deviation > 0) {
-    if (abs <= 5) return "bg-status-warning-soft";
-    return "bg-status-negative-soft";
-  }
-  return "bg-status-info-soft";
+  if (abs <= 1) return "text-text-muted";
+  if (abs > holdZonePercent) return "text-status-warning";
+  return "text-text-secondary";
 }
 
 export function getActionBadge(action: string) {
-  switch (action) {
-    case "buy":
-      return "bg-status-positive-soft text-status-positive border-status-positive-border";
-    case "sell":
-      return "bg-status-negative-soft text-status-negative border-status-negative-border";
-    default:
-      return "bg-bg-muted/20 text-text-subtle border-border/30";
-  }
+  return action === "hold"
+    ? "border-border-faint text-text-muted"
+    : "border-border-subtle text-text-secondary";
 }
 
 export function getSeverityBadge(severity: string) {
-  switch (severity) {
-    case "high":
-      return "bg-status-negative-soft text-status-negative border-status-negative-border";
-    case "medium":
-      return "bg-status-warning-soft text-status-warning border-status-warning-border";
-    default:
-      return "bg-status-info-soft text-status-info border-status-info-border";
-  }
+  return severity === "high"
+    ? "bg-status-caution-soft text-status-caution border-status-caution-border"
+    : "text-status-caution border-status-caution-border";
 }
 
 export function getAlertTypeLabel(type: string) {

@@ -1091,6 +1091,13 @@ const vi: Record<TranslationKeys, string> = {
   "asset.invested": "Đã bỏ vốn {amount}",
   "asset.costOverride": "Giá vốn được đặt thủ công",
   "asset.noTransactions": "Chưa có giao dịch nào cho tài sản này.",
+  "rebalance.tabPlan": "Kế hoạch",
+  "rebalance.tabTargets": "Mục tiêu",
+  "rebalance.tabHistory": "Lịch sử",
+  "rebalance.tabPlanHelp": "Vị trí hiện tại so với mục tiêu, và các lệnh cần làm để thu hẹp khoảng lệch.",
+  "rebalance.tabTargetsHelp": "Tỷ trọng bạn hướng tới, cùng các nhóm và danh mục tài sản đứng sau.",
+  "rebalance.tabHistoryHelp": "Các phiên đã xong, các ảnh chụp đã ghi và công cụ giả lập.",
+  "rebalance.noTargetsYet": "Hãy đặt mục tiêu trước: kế hoạch so sánh danh mục của bạn với mục tiêu.",
 };
 
 export default vi;

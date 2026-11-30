@@ -1061,6 +1061,13 @@ const de: Record<TranslationKeys, string> = {
   "asset.invested": "Investiert {amount}",
   "asset.costOverride": "Einstand manuell festgelegt",
   "asset.noTransactions": "Noch keine Transaktionen für diese Anlage.",
+  "rebalance.tabPlan": "Aktionsplan",
+  "rebalance.tabTargets": "Ziele",
+  "rebalance.tabHistory": "Verlauf",
+  "rebalance.tabPlanHelp": "Wo du gegenüber deinen Zielen stehst und welche Trades die Lücke schließen.",
+  "rebalance.tabTargetsHelp": "Die angestrebte Allokation und die Gruppen und Kategorien dahinter.",
+  "rebalance.tabHistoryHelp": "Abgeschlossene Sitzungen, gespeicherte Momentaufnahmen und der Was-wäre-wenn-Rechner.",
+  "rebalance.noTargetsYet": "Lege zuerst Ziele fest: der Plan vergleicht deine Positionen damit.",
 };
 
 export default de;

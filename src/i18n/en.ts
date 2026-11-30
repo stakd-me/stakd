@@ -1091,6 +1091,13 @@ const en = {
   "asset.invested": "Invested {amount}",
   "asset.costOverride": "Average cost set by hand",
   "asset.noTransactions": "No transactions for this asset yet.",
+  "rebalance.tabPlan": "Plan",
+  "rebalance.tabTargets": "Targets",
+  "rebalance.tabHistory": "History",
+  "rebalance.tabPlanHelp": "Where you stand against your targets, and the trades that close the gap.",
+  "rebalance.tabTargetsHelp": "The allocation you are aiming for, and the groups and categories behind it.",
+  "rebalance.tabHistoryHelp": "Finished sessions, logged snapshots and the what-if calculator.",
+  "rebalance.noTargetsYet": "Set targets first: the plan compares your holdings with them.",
 } as const;
 
 export type TranslationKeys = keyof typeof en;

@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RebalanceActionChip } from "@/components/rebalance/action-chip";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/hooks/use-translation";
 import { formatUsd } from "@/lib/utils";
@@ -80,7 +81,7 @@ export function ActiveSessionsSection({
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
-                  <Play className="h-5 w-5 text-status-info" />
+                  <Play className="h-5 w-5 text-text-muted" />
                   {t("rebalance.activeSession")}
                 </CardTitle>
                 <span className="text-body text-text-muted">
@@ -91,7 +92,7 @@ export function ActiveSessionsSection({
             <CardContent>
               <div className="mb-4 h-2 w-full bg-bg-muted">
                 <div
-                  className="h-2 bg-status-info transition-all"
+                  className="h-2 bg-accent transition-all"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -109,7 +110,7 @@ export function ActiveSessionsSection({
                         aria-label={t(trade.status === "completed" ? "rebalance.markTradePending" : "rebalance.markTradeCompleted", { symbol: trade.tokenSymbol })}
                       >
                         {trade.status === "completed" ? (
-                          <CheckCircle2 className="h-5 w-5 text-status-positive" />
+                          <CheckCircle2 className="h-5 w-5 text-accent" />
                         ) : (
                           <div className="h-5 w-5 rounded-full border-2 border-border" />
                         )}
@@ -181,15 +182,7 @@ export function ActiveSessionsSection({
                       key={`${trade.tokenSymbol}-${index}`}
                       className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3"
                     >
-                      <span
-                        className={`inline-flex items-center rounded-md border px-2 py-0.5 text-caption font-semibold ${
-                          trade.action === "buy"
-                            ? "border-status-positive-border bg-status-positive-soft text-status-positive"
-                            : "border-status-negative-border bg-status-negative-soft text-status-negative"
-                        }`}
-                      >
-                        {trade.action.toUpperCase()}
-                      </span>
+                      <RebalanceActionChip action={trade.action === "sell" ? "sell" : "buy"} />
                       <span className="w-20 text-body font-semibold text-text-primary">
                         {trade.tokenSymbol}
                       </span>

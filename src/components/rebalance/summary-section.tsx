@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Metric, MetricBand } from "@/components/ui/metric";
 import { useTranslation } from "@/hooks/use-translation";
-import { formatUsd } from "@/lib/utils";
+import { formatPercent, formatPoints, formatUsd } from "@/lib/utils";
 import type { RebalanceSummary } from "@/components/rebalance/types";
 import { Activity, CheckCircle2, ShieldAlert } from "lucide-react";
 import { usePrivacy } from "@/hooks/use-privacy";
@@ -28,7 +28,7 @@ export function SummarySection({
   if (summary.isWellBalanced) {
     return (
       <StatusBanner
-        tone={hasConcentrationRisk ? "warning" : "success"}
+        tone={hasConcentrationRisk ? "warning" : "info"}
         heading={
           hasConcentrationRisk
             ? t("rebalance.onTargetButConcentration")
@@ -90,26 +90,12 @@ export function SummarySection({
           <Metric
             size="md"
             label={t("rebalance.portfolioDrift")}
-            value={`${summary.portfolioDrift.toFixed(1)}%`}
-            tone={
-              summary.portfolioDrift < 5
-                ? "positive"
-                : summary.portfolioDrift < 10
-                  ? "warning"
-                  : "negative"
-            }
+            value={formatPoints(summary.portfolioDrift, 1, false)}
           />
           <Metric
             size="md"
             label={t("rebalance.efficiency")}
-            value={`${summary.portfolioEfficiency.toFixed(1)}%`}
-            tone={
-              summary.portfolioEfficiency >= 95
-                ? "positive"
-                : summary.portfolioEfficiency >= 90
-                  ? "warning"
-                  : "negative"
-            }
+            value={formatPercent(summary.portfolioEfficiency, { digits: 1 })}
           />
         </MetricBand>
       </CardContent>

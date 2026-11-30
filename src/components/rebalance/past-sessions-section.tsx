@@ -145,7 +145,7 @@ export function PastSessionsSection({
                         >
                           <div className="flex items-center gap-2">
                             <span
-                              className={`inline-block rounded-sm border px-2 py-0.5 text-caption font-semibold uppercase ${getActionBadge(trade.action)}`}
+                              className={`inline-block rounded-sm border px-2 py-0.5 text-caption font-semibold ${getActionBadge(trade.action)}`}
                             >
                               {trade.action}
                             </span>

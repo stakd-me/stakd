@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { StatusPill } from "@/components/ui/status-pill";
+import { RebalanceActionChip } from "@/components/rebalance/action-chip";
 import { useTranslation } from "@/hooks/use-translation";
 import { formatUsd } from "@/lib/utils";
 import type { ExecutionStep } from "@/components/rebalance/types";
@@ -13,12 +13,6 @@ interface ExecutionPlanSectionProps {
   steps: ExecutionStep[];
 }
 
-function actionTone(action: string) {
-  const value = action.toLowerCase();
-  if (value.includes("buy")) return "success" as const;
-  if (value.includes("sell")) return "danger" as const;
-  return "neutral" as const;
-}
 
 export function ExecutionPlanSection({ steps }: ExecutionPlanSectionProps) {
   const { mask } = usePrivacy();
@@ -45,7 +39,7 @@ export function ExecutionPlanSection({ steps }: ExecutionPlanSectionProps) {
       align: "left",
       mobile: "meta",
       cell: (step) => (
-        <StatusPill tone={actionTone(step.action)}>{step.action}</StatusPill>
+        <RebalanceActionChip action={step.action} />
       ),
     },
     {
@@ -65,16 +59,9 @@ export function ExecutionPlanSection({ steps }: ExecutionPlanSectionProps) {
       key: "cash",
       header: t("rebalance.cashAfter"),
       mobile: "meta",
-      className:
-        "font-medium",
+      // Cash left is not a gain; running out of it is a crossed threshold.
       cell: (step) => (
-        <span
-          className={
-            step.runningCashAfter >= 0
-              ? "text-status-positive"
-              : "text-status-negative"
-          }
-        >
+        <span className={step.runningCashAfter < 0 ? "text-status-warning" : "text-text-secondary"}>
           {mask(formatUsd(step.runningCashAfter))}
         </span>
       ),
