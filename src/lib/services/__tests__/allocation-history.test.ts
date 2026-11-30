@@ -333,3 +333,34 @@ describe("allocation-history", () => {
     });
   });
 });
+
+describe("mergeWeeklyFromDaily", () => {
+  it("builds one row per Monday plus today, with shares from per-asset values", async () => {
+    const { mergeWeeklyFromDaily } = await import("@/lib/services/allocation-history");
+    const daily: { date: string; value: number; breakdown: Record<string, number> }[] = [
+      { date: "2026-03-01T00:00:00.000Z", value: 100, breakdown: { "BTC:bitcoin": 100 } }, // Sunday
+      { date: "2026-03-02T00:00:00.000Z", value: 200, breakdown: { "BTC:bitcoin": 150, "ETH:ethereum": 50 } }, // Monday
+      { date: "2026-03-05T00:00:00.000Z", value: 100, breakdown: { "BTC:bitcoin": 25, "ETH:ethereum": 75 } }, // today
+    ];
+    const rows = mergeWeeklyFromDaily([], daily);
+    // Monday and today share a week; the later reading wins.
+    expect(rows).toHaveLength(1);
+    expect(rows[0].weekStart).toBe("2026-03-02");
+    expect(rows[0].allocations.map((a) => [a.symbol, a.percent])).toEqual([
+      ["ETH", 75],
+      ["BTC", 25],
+    ]);
+  });
+
+  it("keeps recorded weeks older than the daily series", async () => {
+    const { mergeWeeklyFromDaily } = await import("@/lib/services/allocation-history");
+    const old = {
+      id: "old", weekStart: "2025-01-06", updatedAt: "", capturedAt: "", totalValueUsd: 1,
+      allocations: [{ symbol: "BTC", tokenName: "Bitcoin", coingeckoId: "bitcoin", valueUsd: 1, percent: 100 }],
+    };
+    const rows = mergeWeeklyFromDaily([old], [
+      { date: "2026-03-02T00:00:00.000Z", value: 1, breakdown: { "BTC:bitcoin": 1 } },
+    ]);
+    expect(rows.map((r) => r.weekStart)).toEqual(["2025-01-06", "2026-03-02"]);
+  });
+});

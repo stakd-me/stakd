@@ -1,6 +1,7 @@
 import type { VaultData, VaultTransaction } from "@/lib/crypto/vault-types";
 import type { TokenHolding } from "@/lib/services/portfolio-calculator";
 import { expandTransactionForBalance } from "@/lib/transactions";
+import { buildStablecoinSymbolSet } from "@/lib/constants/stablecoins";
 import { makeAssetKey, normalizeCoingeckoId, normalizeSymbol } from "@/lib/asset-key";
 import { roundTo, toSafeNumber } from "@/lib/num";
 
@@ -1237,6 +1238,8 @@ function computePeriodLeaders(params: {
   startMs: number;
   endMs: number;
   includeStartBoundaryInFlow?: boolean;
+  /** Left out of the ranking: a stablecoin "returning 0%" is not a performer. */
+  stablecoinSymbols?: Set<string>;
 }): {
   bestPerformer: ReportLeader | null;
   worstPerformer: ReportLeader | null;
@@ -1293,7 +1296,12 @@ function computePeriodLeaders(params: {
         hasMeaningfulData: startValue > 0 || endValue > 0 || netFlowUsd !== 0,
       };
     })
-    .filter((row) => row.symbol.length > 0 && row.hasMeaningfulData)
+    .filter(
+      (row) =>
+        row.symbol.length > 0 &&
+        row.hasMeaningfulData &&
+        !params.stablecoinSymbols?.has(row.symbol.toUpperCase())
+    )
     .sort((a, b) => {
       if (b.returnPercent !== a.returnPercent) {
         return b.returnPercent - a.returnPercent;
@@ -1535,6 +1543,7 @@ export function computePortfolioReport(params: {
     endMs: boundaries.end.getTime(),
     includeStartBoundaryInFlow:
       currentWindowOptions?.includeStartBoundaryInActivity ?? true,
+    stablecoinSymbols: buildStablecoinSymbolSet(params.vault.tokenCategories),
   });
 
   const dataQuality = determineDataQuality({

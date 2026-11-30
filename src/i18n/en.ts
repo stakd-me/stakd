@@ -145,7 +145,7 @@ const en = {
 
   // Allocation History
   "allocationHistory.title": "Allocation History",
-  "allocationHistory.subtitle": "Weekly holding percentages captured after Monday 00:01 UTC.",
+  "allocationHistory.subtitle": "Weekly share of each holding, rebuilt from your transactions and daily closing prices.",
   "allocationHistory.tableTitle": "Weekly allocation table",
   "allocationHistory.chartTitle": "Allocation over time",
   "allocationHistory.chartHint": "Weekly share of portfolio value per token",
@@ -555,18 +555,12 @@ const en = {
   // History
   "history.title": "Portfolio History",
   "history.subtitle": "Historical portfolio value over time",
-  "history.focusView": "Focus view",
-  "history.sectionOverview": "Overview",
-  "history.sectionRealized": "Realized P&L",
-  "history.sectionSnapshots": "Snapshots",
-  "history.sectionAll": "All sections",
   "history.realizedPLTimeline": "Realized P&L Timeline",
   "history.valueOverTime": "Value Over Time",
   "history.noHistoryYet": "No history data yet. Refresh your balances to start recording snapshots.",
   "history.noRealizedPLYet": "No realized P&L events yet.",
   "history.noHistoryHelp": "History becomes available after the app records snapshots across time.",
   "history.noRealizedPLHelp": "Realized P&L appears after sell transactions close part of a position.",
-  "history.noSnapshotsHelp": "Add transactions and keep prices updated to start building a snapshot trail.",
   "history.valueChartSummary": "{count} data points from {start} to {end}. Latest value {latest}.",
   "history.realizedChartSummary": "{count} realized events. Latest cumulative P&L on {date}: {latest}.",
   "history.cumulativePL": "Cumulative P&L",
@@ -575,12 +569,7 @@ const en = {
   // Reports
   "reports.title": "Analytics",
   "reports.subtitle": "Weekly, monthly, quarterly, yearly, and all-time performance and risk.",
-  "reports.focusView": "Focus view",
-  "reports.sectionOverview": "Overview",
   "reports.tabSummary": "Summary",
-  "reports.sectionActivity": "Activity",
-  "reports.sectionRisk": "Risk",
-  "reports.sectionHoldings": "Holdings",
   "reports.sectionAll": "All sections",
   "reports.exportJson": "Export JSON",
   "reports.exportCsv": "Export CSV",
@@ -608,7 +597,6 @@ const en = {
   "reports.externalNetFlow": "External Net Flow",
   "reports.tradingTurnover": "Trading Turnover",
   "reports.periodPL": "Period P&L",
-  "reports.returnModifiedDietz": "Return (Modified Dietz)",
   "reports.simple": "Simple",
   "reports.deltaVsPreviousToDate": "delta vs prev to-date",
   "reports.maxDrawdown": "Max Drawdown",
@@ -1098,6 +1086,9 @@ const en = {
   "rebalance.tabTargetsHelp": "The allocation you are aiming for, and the groups and categories behind it.",
   "rebalance.tabHistoryHelp": "Finished sessions, logged snapshots and the what-if calculator.",
   "rebalance.noTargetsYet": "Set targets first: the plan compares your holdings with them.",
+  "history.peakValue": "Highest value",
+  "history.sellsCount": "{count} sells",
+  "history.recordedSnapshotsHelp": "Recorded while the app was open. The chart above no longer depends on them.",
 } as const;
 
 export type TranslationKeys = keyof typeof en;

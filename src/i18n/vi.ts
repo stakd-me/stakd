@@ -147,7 +147,7 @@ const vi: Record<TranslationKeys, string> = {
 
   // Allocation History
   "allocationHistory.title": "Lịch sử phân bổ",
-  "allocationHistory.subtitle": "Theo dõi % nắm giữ hàng tuần, ghi nhận sau 00:01 UTC thứ 2.",
+  "allocationHistory.subtitle": "Tỷ trọng từng tài sản theo tuần, dựng lại từ giao dịch của bạn và giá đóng cửa theo ngày.",
   "allocationHistory.tableTitle": "Bảng phân bổ hàng tuần",
   "allocationHistory.chartTitle": "Tỷ trọng theo thời gian",
   "allocationHistory.chartHint": "Tỷ trọng giá trị danh mục theo tuần của từng token",
@@ -557,18 +557,12 @@ const vi: Record<TranslationKeys, string> = {
   // History
   "history.title": "Lịch sử danh mục",
   "history.subtitle": "Giá trị danh mục đầu tư theo thời gian",
-  "history.focusView": "Chế độ tập trung",
-  "history.sectionOverview": "Tổng quan",
-  "history.sectionRealized": "P&L đã thực hiện",
-  "history.sectionSnapshots": "Ảnh chụp",
-  "history.sectionAll": "Tất cả mục",
   "history.realizedPLTimeline": "Dòng thời gian P&L đã thực hiện",
   "history.valueOverTime": "Giá trị theo thời gian",
   "history.noHistoryYet": "Chưa có dữ liệu lịch sử. Làm mới số dư để bắt đầu ghi lại ảnh chụp.",
   "history.noRealizedPLYet": "Chưa có sự kiện P&L đã thực hiện.",
   "history.noHistoryHelp": "Lịch sử sẽ xuất hiện sau khi ứng dụng ghi lại các ảnh chụp qua thời gian.",
   "history.noRealizedPLHelp": "Realized P&L sẽ xuất hiện sau khi các giao dịch bán chốt một phần vị thế.",
-  "history.noSnapshotsHelp": "Hãy thêm giao dịch và cập nhật giá định kỳ để bắt đầu tạo chuỗi ảnh chụp.",
   "history.valueChartSummary": "{count} điểm dữ liệu từ {start} đến {end}. Giá trị mới nhất là {latest}.",
   "history.realizedChartSummary": "Có {count} sự kiện chốt lãi lỗ. P&L lũy kế mới nhất vào {date} là {latest}.",
   "history.cumulativePL": "P&L lũy kế",
@@ -577,12 +571,7 @@ const vi: Record<TranslationKeys, string> = {
   // Reports
   "reports.title": "Phân tích",
   "reports.subtitle": "Hiệu suất và rủi ro theo tuần, tháng, quý, năm và toàn thời gian.",
-  "reports.focusView": "Chế độ tập trung",
-  "reports.sectionOverview": "Tổng quan",
   "reports.tabSummary": "Tổng quan chung",
-  "reports.sectionActivity": "Hoạt động",
-  "reports.sectionRisk": "Rủi ro",
-  "reports.sectionHoldings": "Nắm giữ",
   "reports.sectionAll": "Tất cả mục",
   "reports.exportJson": "Xuất JSON",
   "reports.exportCsv": "Xuất CSV",
@@ -610,7 +599,6 @@ const vi: Record<TranslationKeys, string> = {
   "reports.externalNetFlow": "Dòng tiền ngoài ròng",
   "reports.tradingTurnover": "Tổng giá trị giao dịch",
   "reports.periodPL": "P&L trong kỳ",
-  "reports.returnModifiedDietz": "Lợi nhuận (Modified Dietz)",
   "reports.simple": "Đơn giản",
   "reports.deltaVsPreviousToDate": "chênh lệch so với kỳ trước tính đến hiện tại",
   "reports.maxDrawdown": "Sụt giảm tối đa",
@@ -1098,6 +1086,9 @@ const vi: Record<TranslationKeys, string> = {
   "rebalance.tabTargetsHelp": "Tỷ trọng bạn hướng tới, cùng các nhóm và danh mục tài sản đứng sau.",
   "rebalance.tabHistoryHelp": "Các phiên đã xong, các ảnh chụp đã ghi và công cụ giả lập.",
   "rebalance.noTargetsYet": "Hãy đặt mục tiêu trước: kế hoạch so sánh danh mục của bạn với mục tiêu.",
+  "history.peakValue": "Giá trị cao nhất",
+  "history.sellsCount": "{count} lệnh bán",
+  "history.recordedSnapshotsHelp": "Được ghi lại khi app đang mở. Biểu đồ phía trên không còn phụ thuộc vào chúng.",
 };
 
 export default vi;

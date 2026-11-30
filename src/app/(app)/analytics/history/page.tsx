@@ -1,13 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useMemo } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { AccessibleChartFrame } from "@/components/ui/accessible-chart-frame";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { AnalyticsNavigation } from "@/components/analytics/analytics-navigation";
-import { SectionNavigator, SectionPanel } from "@/components/ui/section-navigator";
 import { Metric, MetricBand } from "@/components/ui/metric";
 import { CardSectionHeader } from "@/components/ui/card-section-header";
 import dynamic from "next/dynamic";
@@ -20,84 +19,37 @@ const RealizedPlLineChart = dynamic(
   () => import("@/components/charts/realized-pl-line").then((m) => ({ default: m.RealizedPlLineChart })),
   { ssr: false }
 );
-import { cn, formatUsd } from "@/lib/utils";
-import { ChartSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { formatSignedUsd, formatUsd } from "@/lib/utils";
+import { ChartSkeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/hooks/use-translation";
 import { useVaultStore } from "@/lib/store";
-import { usePrices } from "@/hooks/use-prices";
-import { getPortfolioSummary, getRealizedTimeline } from "@/lib/services/portfolio-calculator";
+import { usePortfolio } from "@/hooks/use-portfolio";
+import { useValueHistory } from "@/hooks/use-value-history";
+import { getRealizedTimeline } from "@/lib/services/portfolio-calculator";
 import Link from "next/link";
 import { usePrivacy } from "@/hooks/use-privacy";
 
-type HistorySection = "overview" | "realized" | "snapshots" | "all";
-
 export default function HistoryPage() {
   const { mask } = usePrivacy();
-  const sectionsBaseId = "history-sections";
-  const [activeSection, setActiveSection] = useState<HistorySection>("overview");
-  const { t } = useTranslation();
+  const { t, formatDate } = useTranslation();
   const vault = useVaultStore((s) => s.vault);
-  const { isLoading, priceMap } = usePrices({ refetchInterval: 300_000 });
-
+  const { history: snapshotHistory, totals, isLoading } = usePortfolio();
+  const valueHistory = useValueHistory(snapshotHistory, totals.totalValue);
   const snapshots = vault.portfolioSnapshots;
 
-  const plData = useMemo(
-    () => getRealizedTimeline(vault),
-    [vault]
+  const plData = useMemo(() => getRealizedTimeline(vault), [vault]);
+  const chartData = valueHistory.points;
+
+  const peak = useMemo(
+    () => chartData.reduce<{ date: string; value: number } | null>(
+      (best, point) => (!best || point.value > best.value ? point : best),
+      null
+    ),
+    [chartData]
   );
-
-  const chartData = useMemo(() => {
-    const fromSnapshots =
-      snapshots?.map((s) => ({
-        date: s.snapshotAt,
-        value: s.totalValueUsd,
-      })) ?? [];
-
-    if (fromSnapshots.length > 0) {
-      return fromSnapshots;
-    }
-
-    const currentTotal = getPortfolioSummary(vault, priceMap).totalValueUsd;
-    if (currentTotal > 0) {
-      return [{ date: new Date().toISOString(), value: currentTotal }];
-    }
-
-    return [];
-  }, [priceMap, snapshots, vault]);
-  const latestSnapshot = snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
-  const recentSnapshots = useMemo(
-    () => [...snapshots].reverse().slice(0, 10),
-    [snapshots]
-  );
+  const recentSnapshots = useMemo(() => [...snapshots].reverse().slice(0, 10), [snapshots]);
   const remainingSnapshotsCount = Math.max(0, snapshots.length - recentSnapshots.length);
-  const showOverviewSection =
-    activeSection === "all" || activeSection === "overview";
-  const showRealizedSection =
-    activeSection === "all" || activeSection === "realized";
-  const showSnapshotsSection =
-    activeSection === "all" || activeSection === "snapshots";
-  const sectionOptions = [
-    {
-      value: "overview" as const,
-      label: t("history.sectionOverview"),
-      count: chartData.length,
-    },
-    {
-      value: "realized" as const,
-      label: t("history.sectionRealized"),
-      count: plData.timeline.length,
-    },
-    {
-      value: "snapshots" as const,
-      label: t("history.sectionSnapshots"),
-      count: snapshots.length,
-    },
-    {
-      value: "all" as const,
-      label: t("history.sectionAll"),
-      count: chartData.length + plData.timeline.length + snapshots.length,
-    },
-  ];
+
   const valueChartSummary = useMemo(() => {
     if (chartData.length === 0) return "";
     const firstPoint = chartData[0];
@@ -122,177 +74,125 @@ export default function HistoryPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title={t("history.title")}
-          description={t("history.subtitle")}
-        />
+        <PageHeader title={t("history.title")} description={t("history.subtitle")} />
         <ChartSkeleton />
-        <div className="rounded-md border border-border bg-bg-card p-6">
-          <Skeleton className="mb-4 h-5 w-24" />
-          <div className="space-y-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        </div>
       </div>
     );
   }
 
+  const realizedTone = plData.totalRealizedPL > 0 ? "positive" : plData.totalRealizedPL < 0 ? "negative" : "neutral";
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t("history.title")}
-        description={t("history.subtitle")}
-      />
+      <PageHeader title={t("history.title")} description={t("history.subtitle")} />
 
       <AnalyticsNavigation />
 
-      <SectionNavigator
-        baseId={sectionsBaseId}
-        label={t("history.focusView")}
-        description={t("history.subtitle")}
-        value={activeSection}
-        onChange={setActiveSection}
-        options={sectionOptions}
-      />
+      <MetricBand columns={3}>
+        <Metric label={t("dashboard.totalValue")} value={mask(formatUsd(totals.totalValue))} />
+        <Metric
+          label={t("history.peakValue")}
+          value={peak ? mask(formatUsd(peak.value)) : "—"}
+          sub={peak ? formatDate(new Date(peak.date), { year: "numeric", month: "short", day: "numeric" }) : undefined}
+        />
+        <Metric
+          label={t("history.realizedPLTimeline")}
+          value={mask(formatSignedUsd(plData.totalRealizedPL))}
+          tone={realizedTone}
+          sub={t("history.sellsCount", { count: plData.timeline.length })}
+        />
+      </MetricBand>
 
-      <SectionPanel baseId={sectionsBaseId} value={activeSection}>
-      {showOverviewSection && (
-        <>
-          <MetricBand columns={3}>
-            <Metric label={t("history.snapshots")} value={snapshots.length} />
-            <Metric
-              label={t("dashboard.totalValue")}
-              value={latestSnapshot ? mask(formatUsd(latestSnapshot.totalValueUsd)) : "-"}
-              sub={
-                latestSnapshot
-                  ? new Date(latestSnapshot.snapshotAt).toLocaleString()
-                  : undefined
+      <Card>
+        <CardSectionHeader
+          title={t("history.valueOverTime")}
+          subtitle={
+            chartData.length > 0
+              ? valueHistory.source === "rebuilt"
+                ? t("dashboard.historyRebuilt")
+                : t("dashboard.historySnapshots")
+              : undefined
+          }
+        />
+        <CardContent className="space-y-2">
+          {chartData.length > 0 ? (
+            <AccessibleChartFrame summary={valueChartSummary}>
+              <PortfolioLineChart data={chartData} />
+            </AccessibleChartFrame>
+          ) : (
+            <EmptyState
+              title={t("history.noHistoryYet")}
+              description={t("history.noHistoryHelp")}
+              action={
+                <Link href="/portfolio/add" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  {t("portfolio.addTransaction")}
+                </Link>
               }
+              className="py-8"
             />
-            <Metric
-              label={t("history.realizedPLTimeline")}
-              value={`${plData.totalRealizedPL >= 0 ? "+" : ""}${mask(formatUsd(plData.totalRealizedPL))}`}
-              tone={plData.totalRealizedPL >= 0 ? "positive" : "negative"}
-              sub={plData.timeline.length}
-            />
-          </MetricBand>
+          )}
+          {valueHistory.unpriced.length > 0 ? (
+            <p className="text-caption text-text-muted">
+              {t("dashboard.historyUnpriced", { symbols: valueHistory.unpriced.join(", ") })}
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
 
-          <Card>
-            <CardSectionHeader title={t("history.valueOverTime")} />
-            <CardContent>
-              {chartData.length > 0 ? (
-                <AccessibleChartFrame
-                  summary={valueChartSummary}
+      <Card>
+        <CardSectionHeader title={t("history.realizedPLTimeline")} />
+        <CardContent>
+          {plData.timeline.length > 0 ? (
+            <AccessibleChartFrame summary={realizedChartSummary}>
+              <RealizedPlLineChart
+                timeline={plData.timeline}
+                totalRealizedPL={plData.totalRealizedPL}
+                cumulativeLabel={t("history.cumulativePL")}
+              />
+            </AccessibleChartFrame>
+          ) : (
+            <EmptyState
+              title={t("history.noRealizedPLYet")}
+              description={t("history.noRealizedPLHelp")}
+              className="py-8"
+            />
+          )}
+        </CardContent>
+      </Card>
+
+      {recentSnapshots.length > 0 ? (
+        <Card>
+          <CardSectionHeader title={t("history.snapshots")} subtitle={t("history.recordedSnapshotsHelp")} />
+          <CardContent className="px-0">
+            <ul>
+              {recentSnapshots.map((snapshot) => (
+                <li
+                  key={snapshot.id}
+                  className="flex items-baseline justify-between gap-4 border-b border-border-faint px-5 py-2 last:border-b-0"
                 >
-                  <PortfolioLineChart data={chartData} />
-                </AccessibleChartFrame>
-              ) : (
-                <EmptyState
-                  title={t("history.noHistoryYet")}
-                  description={t("history.noHistoryHelp")}
-                  action={
-                    <Link href="/portfolio/add" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                      {t("portfolio.addTransaction")}
-                    </Link>
-                  }
-                  className="py-8"
-                />
-              )}
-            </CardContent>
-          </Card>
-        </>
-      )}
-
-      {showRealizedSection && (
-        <Card>
-          <CardSectionHeader
-            title={t("history.realizedPLTimeline")}
-            actions={
-              <span
-                className={cn(
-                  "font-mono text-num-lg tabular",
-                  plData.totalRealizedPL >= 0
-                    ? "text-status-positive"
-                    : "text-status-negative"
-                )}
-              >
-                {plData.totalRealizedPL >= 0 ? "+" : ""}
-                {mask(formatUsd(plData.totalRealizedPL))}
-              </span>
-            }
-          />
-          <CardContent>
-            {plData.timeline.length > 0 ? (
-              <AccessibleChartFrame
-                summary={realizedChartSummary}
-              >
-                <RealizedPlLineChart
-                  timeline={plData.timeline}
-                  totalRealizedPL={plData.totalRealizedPL}
-                  cumulativeLabel={t("history.cumulativePL")}
-                />
-              </AccessibleChartFrame>
-            ) : (
-              <EmptyState
-                title={t("history.noRealizedPLYet")}
-                description={t("history.noRealizedPLHelp")}
-                action={
-                  <Link href="/portfolio/add" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    {t("portfolio.addTransaction")}
-                  </Link>
-                }
-                className="py-8"
-              />
-            )}
+                  <span className="font-mono text-num-sm tabular text-text-muted">
+                    {formatDate(new Date(snapshot.snapshotAt), {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                  <span className="font-mono text-num-md tabular text-text-primary">
+                    {mask(formatUsd(snapshot.totalValueUsd))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {remainingSnapshotsCount > 0 ? (
+              <p className="px-5 py-2 text-caption text-text-muted">
+                {t("common.more", { count: remainingSnapshotsCount.toString() })}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
-      )}
-
-      {showSnapshotsSection && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("history.snapshots")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {recentSnapshots.length > 0 ? (
-              <div className="space-y-2">
-                {recentSnapshots.map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex flex-col gap-2 border-b border-border-faint px-1 py-2.5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <span className="font-mono text-num-sm tabular text-text-muted">
-                      {new Date(s.snapshotAt).toLocaleString()}
-                    </span>
-                    <span className="font-mono text-num-md tabular text-text-primary">
-                      {mask(formatUsd(s.totalValueUsd))}
-                    </span>
-                  </div>
-                ))}
-                {remainingSnapshotsCount > 0 ? (
-                  <p className="text-caption text-text-muted">
-                    {t("common.more", { count: remainingSnapshotsCount.toString() })}
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <EmptyState
-                title={t("history.noHistoryYet")}
-                description={t("history.noSnapshotsHelp")}
-                action={
-                  <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    {t("dashboard.title")}
-                  </Link>
-                }
-                className="py-8"
-              />
-            )}
-          </CardContent>
-        </Card>
-      )}
-      </SectionPanel>
+      ) : null}
     </div>
   );
 }

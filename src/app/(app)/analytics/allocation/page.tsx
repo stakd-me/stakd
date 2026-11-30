@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AnalyticsNavigation } from "@/components/analytics/analytics-navigation";
 import { useTranslation } from "@/hooks/use-translation";
 import { useVaultStore } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn, formatPercent } from "@/lib/utils";
 import {
   ALLOCATION_HISTORY_ROWS_PER_PAGE,
   buildAllocationTrend,
@@ -19,8 +19,11 @@ import {
   getAllocationHistorySymbols,
   getAllocationPercentChange,
   getAllocationPercentMap,
+  mergeWeeklyFromDaily,
   sortAllocationSnapshotsDesc,
 } from "@/lib/services/allocation-history";
+import { usePortfolio } from "@/hooks/use-portfolio";
+import { useValueHistory } from "@/hooks/use-value-history";
 
 const AllocationAreaChart = dynamic(
   () =>
@@ -30,26 +33,31 @@ const AllocationAreaChart = dynamic(
   { ssr: false }
 );
 
-function formatPercent(value: number | undefined): string {
+function formatShare(value: number | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    return "-";
+    return "—";
   }
-  return `${value.toFixed(2)}%`;
+  return formatPercent(value, { digits: 2 });
 }
 
+// A share moving up or down is not money gained or lost, so it is never
+// pos/neg; the change reads in points next to the share.
 function getPercentChangeClass(change: number | null): string {
-  if (change === null || change === 0) {
-    return "text-text-secondary";
-  }
-
-  return change > 0
-    ? "font-medium text-status-positive"
-    : "font-medium text-status-negative";
+  return change === null || change === 0 ? "text-text-secondary" : "text-text-primary";
 }
 
 export default function AllocationHistoryPage() {
   const { t } = useTranslation();
-  const snapshots = useVaultStore((state) => state.vault.allocationSnapshots);
+  const recordedSnapshots = useVaultStore((state) => state.vault.allocationSnapshots);
+  const { history: snapshotHistory, totals } = usePortfolio();
+  const valueHistory = useValueHistory(snapshotHistory, totals.totalValue);
+  const snapshots = useMemo(
+    () =>
+      valueHistory.source === "rebuilt"
+        ? mergeWeeklyFromDaily(recordedSnapshots, valueHistory.points)
+        : recordedSnapshots,
+    [recordedSnapshots, valueHistory.source, valueHistory.points]
+  );
   const [page, setPage] = useState(1);
 
   const sortedSnapshots = useMemo(
@@ -125,7 +133,7 @@ export default function AllocationHistoryPage() {
       {showTrendChart && (
         <Card>
           <CardHeader>
-            <CardTitle>{t("allocationHistory.chartTitle")}</CardTitle>
+            <CardTitle className="text-label uppercase">{t("allocationHistory.chartTitle")}</CardTitle>
             <p className="text-caption text-text-muted">
               {t("allocationHistory.chartHint")}
             </p>
@@ -141,7 +149,7 @@ export default function AllocationHistoryPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("allocationHistory.tableTitle")}</CardTitle>
+          <CardTitle className="text-label uppercase">{t("allocationHistory.tableTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           {sortedSnapshots.length === 0 ? (
@@ -189,7 +197,7 @@ export default function AllocationHistoryPage() {
                                 )
                               )}
                             >
-                              {formatPercent(percentMap[symbol])}
+                              {formatShare(percentMap[symbol])}
                             </span>
                           </span>
                         ))}
@@ -252,7 +260,7 @@ export default function AllocationHistoryPage() {
                                 )
                               )}
                             >
-                              {formatPercent(percentMap[symbol])}
+                              {formatShare(percentMap[symbol])}
                             </td>
                           ))}
                         </tr>
