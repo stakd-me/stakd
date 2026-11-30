@@ -25,7 +25,7 @@ export function RiskCard({ form, setField }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-label uppercase">{t("settings.sectionRisk")}</CardTitle>
+        <CardTitle>{t("settings.sectionRisk")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -68,7 +68,7 @@ export function RiskCard({ form, setField }: Props) {
           </FormField>
         </div>
 
-        <label className="flex items-start gap-3 border border-border-subtle bg-bg-inset p-4">
+        <label className="flex items-start gap-3 rounded-lg border border-border-subtle bg-bg-input p-4">
           <input
             type="checkbox"
             checked={form.excludeStablecoinsFromConcentration}

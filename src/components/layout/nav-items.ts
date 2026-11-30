@@ -14,7 +14,7 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-/** One definition, read by the desktop rail and the phone tab bar. */
+/** One definition, read by the top bar, the phone tab bar and the command palette. */
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
   { href: "/portfolio", labelKey: "nav.portfolio", icon: Coins },
@@ -22,3 +22,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/analytics", labelKey: "nav.analytics", icon: ChartNoAxesCombined },
   { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
+
+/** The destinations in the top bar's pill nav and the phone tab bar; Settings sits behind its own icon. */
+export const PRIMARY_NAV_ITEMS: NavItem[] = NAV_ITEMS.filter((item) => item.href !== "/settings");

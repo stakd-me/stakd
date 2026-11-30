@@ -30,7 +30,7 @@ export function RiskMetricsAccordion() {
         const buttonId = `${baseId}-button-${i}`;
 
         return (
-          <div key={metric.titleKey} className="border border-border bg-bg-card">
+          <div key={metric.titleKey} className="overflow-hidden rounded-lg border border-border bg-bg-card">
             <button
               id={buttonId}
               type="button"

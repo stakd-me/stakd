@@ -349,7 +349,7 @@ export function TargetAllocationSection({
       </CardHeader>
       {!expanded && (
         <CardContent className="pt-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-subtle bg-bg-card px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-transparent px-3 py-2">
             <p className="text-body text-text-muted">
               {targets.length} {t("rebalance.token")} • {t("rebalance.total", { percent: totalPercent.toFixed(1) })}
               {totalPercent > 100 && ` • ${t("rebalance.exceeds100")}`}
@@ -398,7 +398,7 @@ export function TargetAllocationSection({
               return (
                 <div
                   key={rowKeys[index] ?? `pending-${index}`}
-                  className="relative border border-border-subtle p-3"
+                  className="relative rounded-lg border border-border-subtle p-3"
                 >
                   <div className="flex flex-wrap items-start gap-2 md:flex-nowrap md:items-center md:gap-3">
                     <div className="relative w-full md:w-44">

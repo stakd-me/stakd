@@ -20,7 +20,7 @@ export function TradingCard({ form, setField }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-label uppercase">{t("settings.sectionTrading")}</CardTitle>
+        <CardTitle>{t("settings.sectionTrading")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <FormField
@@ -40,7 +40,7 @@ export function TradingCard({ form, setField }: Props) {
           />
         </FormField>
 
-        <label className="flex items-start gap-3 border border-border-subtle bg-bg-inset p-4">
+        <label className="flex items-start gap-3 rounded-lg border border-border-subtle bg-bg-input p-4">
           <input
             type="checkbox"
             checked={form.buyOnlyMode}
@@ -76,7 +76,7 @@ export function TradingCard({ form, setField }: Props) {
           </FormField>
         )}
 
-        <div className="border border-border-subtle bg-bg-inset p-4">
+        <div className="rounded-lg border border-border-subtle bg-bg-input p-4">
           <div className="space-y-4">
             <div>
               <p className="text-body font-semibold text-text-primary">

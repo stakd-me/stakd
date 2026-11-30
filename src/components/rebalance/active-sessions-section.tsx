@@ -172,7 +172,7 @@ export function ActiveSessionsSection({
               ) : null}
 
               {isRecording ? (
-                <div className="mt-4 space-y-3 rounded-md border border-border bg-bg-card p-3">
+                <div className="mt-4 space-y-3 rounded-lg border border-border bg-bg-card p-3">
                   <h5 className="text-body font-semibold text-text-muted">
                     {t("rebalance.recordExecutedTrades")}
                   </h5>

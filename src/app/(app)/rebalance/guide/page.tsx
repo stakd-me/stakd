@@ -58,7 +58,7 @@ export default function RebalanceGuidePage() {
             <Card>
               <CardContent className="space-y-3 pt-6">
                 <p className="text-text-muted">{t("guide.whatIsDesc")}</p>
-                <div className="border border-border-subtle bg-bg-inset p-4">
+                <div className="rounded-lg border border-border-subtle bg-bg-input p-4">
                   <p className="text-body text-text-secondary">{t("guide.whatIsExample")}</p>
                 </div>
               </CardContent>
@@ -133,7 +133,7 @@ export default function RebalanceGuidePage() {
                     { icon: DollarSign, titleKey: "guide.cryptoFees" as const, descKey: "guide.cryptoFeesDesc" as const },
                     { icon: GitBranch, titleKey: "guide.cryptoCorrelation" as const, descKey: "guide.cryptoCorrelationDesc" as const },
                   ].map(({ icon: Icon, titleKey, descKey }) => (
-                    <div key={titleKey} className="border border-border-subtle bg-bg-inset p-4">
+                    <div key={titleKey} className="rounded-lg border border-border-subtle bg-bg-input p-4">
                       <div className="mb-2 flex items-center gap-2">
                         <Icon className="h-4 w-4 text-text-muted" />
                         <h4 className="font-medium text-text-primary">{t(titleKey)}</h4>

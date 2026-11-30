@@ -85,7 +85,7 @@ export function HoldingsTable({ rows, holdZone, showTargets }: HoldingsTableProp
         cell: (row) => (
           <span className="inline-flex items-center justify-end gap-2">
             {showTargets ? (
-              <span className="relative hidden h-1.5 w-16 bg-bg-inset md:inline-block" aria-hidden="true">
+              <span className="relative hidden h-1.5 w-16 bg-bg-input md:inline-block" aria-hidden="true">
                 <span
                   className="absolute inset-y-0 left-0"
                   style={{ width: `${Math.min(row.percent, 100)}%`, backgroundColor: row.swatch }}

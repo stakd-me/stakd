@@ -18,7 +18,7 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className="border border-border bg-bg-card">
+    <div className="overflow-hidden rounded-lg border border-border bg-bg-card">
       <ErrorState
         title={t("nav.pageErrorTitle")}
         message={t("nav.pageErrorBody")}

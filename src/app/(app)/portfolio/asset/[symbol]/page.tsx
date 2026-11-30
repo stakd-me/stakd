@@ -19,12 +19,16 @@ import { ChartSkeleton } from "@/components/ui/skeleton";
 import { TxTypeChip } from "@/components/portfolio/tx-type-chip";
 import { TX_TYPE_LABEL_KEYS } from "@/components/portfolio/tx-type-styles";
 import type { TradeMarker } from "@/components/charts/asset-price-chart";
+import { ThesisCard } from "@/components/asset/thesis-card";
+import { QuickAlertCard } from "@/components/asset/quick-alert-card";
+import { NoteCell } from "@/components/asset/note-cell";
 import { apiFetch } from "@/lib/api-client";
 import { useVaultStore } from "@/lib/store";
 import { usePrices } from "@/hooks/use-prices";
 import { usePortfolio } from "@/hooks/use-portfolio";
 import { usePrivacy } from "@/hooks/use-privacy";
 import { useTranslation } from "@/hooks/use-translation";
+import { useNow } from "@/hooks/use-now";
 import { getAssetDetail, type AssetLedgerRow } from "@/lib/services/asset-detail";
 import {
   cn,
@@ -205,8 +209,12 @@ function AssetPage() {
         header: t("common.note"),
         align: "left",
         mobile: "note",
-        className: "max-w-56 truncate font-sans text-caption text-text-muted",
-        cell: (row) => settlementNote(row) ?? row.source?.note ?? "",
+        className: "font-sans text-caption text-text-muted",
+        cell: (row) => {
+          const settlement = settlementNote(row);
+          if (settlement || !row.source) return <span className="block max-w-56 truncate">{settlement ?? ""}</span>;
+          return <NoteCell transactionId={row.source.id} note={row.source.note} />;
+        },
       },
     ];
   }, [t, formatDate, mask]);
@@ -275,7 +283,7 @@ function AssetPage() {
               </span>
             ) : null}
             {isClosed ? (
-              <span className="rounded-sm border border-border-subtle px-1.5 font-mono text-meta uppercase text-text-muted">
+              <span className="rounded-sm border border-border-subtle px-1.5 text-meta text-text-muted">
                 {t("asset.closed")}
               </span>
             ) : null}
@@ -345,12 +353,25 @@ function AssetPage() {
         />
       </MetricBand>
 
+      <PositionFacts
+        currentPrice={holding.currentPrice}
+        currentQty={holding.currentQty}
+        avgCost={holding.avgCostBasis}
+        totalValue={totals.totalValue}
+        target={target}
+        firstActivity={detail.firstActivity}
+        ledger={detail.ledger}
+        isStablecoin={detail.isStablecoin}
+      />
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(320px,1fr)]">
+      <div className="min-w-0">
       {!detail.isStablecoin ? (
         <Card>
           <CardSectionHeader
             title={t("asset.priceChart")}
             actions={
-              <div role="group" aria-label={t("dashboard.timeRangeSelector")} className="flex gap-1">
+              <div role="group" aria-label={t("dashboard.timeRangeSelector")} className="flex gap-0.5 rounded-xl border border-border bg-bg-input p-1">
                 {(Object.keys(RANGE_DAYS) as Range[]).map((r) => (
                   <button
                     key={r}
@@ -358,9 +379,9 @@ function AssetPage() {
                     onClick={() => setRange(r)}
                     aria-pressed={range === r}
                     className={cn(
-                      "h-control-sm px-2 font-mono text-caption font-semibold transition-colors duration-[120ms] ease-out max-md:min-h-control-lg max-md:px-3",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page",
-                      range === r ? "bg-accent text-accent-ink" : "text-text-muted hover:bg-bg-hover hover:text-text-secondary"
+                      "h-8 rounded-md px-2.5 font-mono text-num-sm uppercase transition-colors duration-[120ms] ease-out max-md:h-10",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
+                      range === r ? "bg-bg-muted text-text-primary" : "text-text-subtle hover:bg-bg-hover hover:text-text-secondary"
                     )}
                   >
                     {r}
@@ -379,12 +400,12 @@ function AssetPage() {
                 </AccessibleChartFrame>
                 <ul className="flex flex-wrap gap-x-5 gap-y-1 text-caption text-text-secondary" aria-hidden="true">
                   <li className="flex items-center gap-1.5">
-                    <span className="h-0.5 w-4 bg-accent" />
+                    <span className="h-[3px] w-4 rounded-full bg-chart-series-1" />
                     {t("asset.price")}
                   </li>
                   {holding.avgCostBasis > 0 ? (
                     <li className="flex items-center gap-1.5">
-                      <span className="w-4 border-t border-dashed border-text-muted" />
+                      <span className="w-4 border-t border-dashed border-text-primary" />
                       {t("asset.avgCost")}
                     </li>
                   ) : null}
@@ -404,6 +425,15 @@ function AssetPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      </div>
+      <aside className="flex min-w-0 flex-col gap-5">
+        <ThesisCard assetKey={detail.key} symbol={holding.symbol} />
+        {!detail.isStablecoin ? (
+          <QuickAlertCard symbol={holding.symbol} currentPrice={holding.currentPrice} avgCost={holding.avgCostBasis} />
+        ) : null}
+      </aside>
+      </div>
 
       <Card>
         <CardSectionHeader title={t("asset.ledger")} subtitle={t("asset.ledgerHelp")} />
@@ -445,6 +475,95 @@ function AssetPage() {
         </Card>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The position in context: what holding exactly the target would mean, how
+ * far the price is from breaking even, how long it has been held, and the
+ * best and worst buy against today's price.
+ */
+function PositionFacts({
+  currentPrice,
+  currentQty,
+  avgCost,
+  totalValue,
+  target,
+  firstActivity,
+  ledger,
+  isStablecoin,
+}: {
+  currentPrice: number;
+  currentQty: number;
+  avgCost: number;
+  totalValue: number;
+  target: number | null;
+  firstActivity: string | null;
+  ledger: AssetLedgerRow[];
+  isStablecoin: boolean;
+}) {
+  const { t, formatDate } = useTranslation();
+  const { mask } = usePrivacy();
+  const now = useNow(60 * 60 * 1000);
+  if (isStablecoin || !(currentPrice > 0) || currentQty <= 0) return null;
+
+  const buys = ledger.filter((row) => row.step.type === "buy" && row.pricePerUnit > 0);
+  const byReturn = buys
+    .map((row) => ({ row, pct: (currentPrice / row.pricePerUnit - 1) * 100 }))
+    .sort((a, b) => b.pct - a.pct);
+  const best = byReturn[0] ?? null;
+  const worst = byReturn.length > 1 ? byReturn[byReturn.length - 1] : null;
+  const atTarget = target !== null && totalValue > 0 ? (totalValue * target) / 100 / currentPrice : null;
+  const heldDays = firstActivity ? Math.max(0, Math.floor((now - new Date(firstActivity).getTime()) / 86_400_000)) : null;
+  const breakEven = avgCost > 0 ? (avgCost / currentPrice - 1) * 100 : null;
+  const pctClass = (v: number) => (v > 0 ? "text-status-positive" : v < 0 ? "text-status-negative" : "text-text-primary");
+  const shortDate = (iso: string) => formatDate(new Date(iso), { year: "numeric", month: "short", day: "numeric" });
+
+  const facts: { label: string; value: React.ReactNode; sub?: React.ReactNode }[] = [];
+  if (atTarget !== null) {
+    const diff = atTarget - currentQty;
+    facts.push({
+      label: t("asset.atTarget", { target: formatPercent(target ?? 0, { digits: 0 }) }),
+      value: mask(formatCrypto(atTarget, 4)),
+      sub: t(diff < 0 ? "asset.sellToTarget" : "asset.buyToTarget", { qty: mask(formatCrypto(Math.abs(diff), 4)) }),
+    });
+  }
+  if (breakEven !== null) {
+    facts.push({
+      label: t("asset.breakEven"),
+      value: breakEven > 0 ? formatPercent(breakEven, { digits: 1, signed: true }) : t("asset.inProfit"),
+      sub: formatUsdPrice(avgCost),
+    });
+  }
+  if (heldDays !== null && firstActivity) {
+    facts.push({ label: t("asset.heldFor"), value: t("asset.days", { count: heldDays }), sub: shortDate(firstActivity) });
+  }
+  if (best) {
+    facts.push({
+      label: t("asset.bestBuy"),
+      value: <span className={pctClass(best.pct)}>{formatPercent(best.pct, { digits: 1, signed: true })}</span>,
+      sub: `${shortDate(best.row.step.date)} · ${formatUsdPrice(best.row.pricePerUnit)}`,
+    });
+  }
+  if (worst) {
+    facts.push({
+      label: t("asset.worstBuy"),
+      value: <span className={pctClass(worst.pct)}>{formatPercent(worst.pct, { digits: 1, signed: true })}</span>,
+      sub: `${shortDate(worst.row.step.date)} · ${formatUsdPrice(worst.row.pricePerUnit)}`,
+    });
+  }
+  if (facts.length === 0) return null;
+
+  return (
+    <Card className="grid grid-cols-2 gap-x-6 gap-y-4 py-4 sm:grid-cols-3 lg:grid-cols-5">
+      {facts.map((fact) => (
+        <div key={fact.label} className="min-w-0">
+          <p className="text-meta text-text-subtle">{fact.label}</p>
+          <p className="mt-1 font-mono text-num-lg tabular text-text-primary">{fact.value}</p>
+          {fact.sub ? <p className="mt-0.5 truncate font-mono text-num-sm tabular text-text-subtle">{fact.sub}</p> : null}
+        </div>
+      ))}
+    </Card>
   );
 }
 

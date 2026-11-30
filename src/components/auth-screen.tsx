@@ -210,12 +210,15 @@ export function AuthScreen() {
   };
 
   const brand = (
-    <div>
-      <div className="text-heading font-extrabold uppercase tracking-tight text-text-primary">
+    <div className="flex items-center gap-3">
+      <span className="h-9 w-9 shrink-0 rounded-xl bg-accent" aria-hidden="true" />
+      <div>
+      <div className="text-heading text-text-primary">
         {t("nav.title")}
       </div>
-      <div className="mt-0.5 font-mono text-meta uppercase text-text-muted">
+      <div className="mt-0.5 text-meta text-text-muted">
         {t("nav.localVault")}
+      </div>
       </div>
     </div>
   );
@@ -226,9 +229,9 @@ export function AuthScreen() {
         <div className="w-full max-w-lg space-y-4">
           {brand}
 
-          <div className="border border-border bg-bg-card">
+          <div className="overflow-hidden rounded-lg border border-border bg-bg-card">
             <div className="border-b border-border px-5 py-4">
-              <div className="font-mono text-meta uppercase text-text-muted">
+              <div className="text-meta text-text-muted">
                 {t("auth.accountCreated")}
               </div>
               <h1 className="mt-1 text-display-sm text-text-primary">
@@ -250,7 +253,7 @@ export function AuthScreen() {
                 ]}
               />
 
-              <div className="border border-status-warning-border bg-status-warning-soft">
+              <div className="rounded-lg border border-status-warning-border bg-status-warning-soft">
                 <div className="flex items-start gap-2 p-3">
                   <span className="min-w-0 flex-1 select-all break-all font-mono text-body text-text-primary">
                     {savedPassphrase}
@@ -323,7 +326,7 @@ export function AuthScreen() {
           ) : null}
         </section>
 
-        <section className="order-1 w-full border border-border bg-bg-card lg:order-2">
+        <section className="order-1 w-full overflow-hidden rounded-2xl border border-border bg-bg-card shadow-card lg:order-2">
           <div className="border-b border-border px-5 py-4">
             <div className="lg:hidden">{brand}</div>
             <h1 className="mt-1 text-display-sm text-text-primary lg:mt-0">
@@ -334,7 +337,7 @@ export function AuthScreen() {
           </div>
 
           <div
-            className="flex gap-5 border-b border-border px-5"
+            className="mx-5 mt-4 grid grid-cols-2 gap-1 rounded-xl border border-border bg-bg-input p-1"
             role="tablist"
             aria-label={t("auth.accountTabs")}
           >
@@ -351,12 +354,12 @@ export function AuthScreen() {
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => handleTabChange(value)}
                   className={cn(
-                    "-mb-px border-b-2 py-3 text-body font-semibold",
+                    "h-9 rounded-md text-body font-medium max-md:h-11",
                     "transition-colors duration-[120ms] ease-out",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
                     isActive
-                      ? "border-accent text-text-primary"
-                      : "border-transparent text-text-muted hover:text-text-primary"
+                      ? "bg-bg-muted text-text-primary"
+                      : "text-text-muted hover:bg-bg-hover hover:text-text-primary"
                   )}
                 >
                   {value === "login" ? t("auth.signInTab") : t("auth.registerTab")}

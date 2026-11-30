@@ -95,7 +95,7 @@ export function HoldingsSection({
                 return (
                   <div
                     key={holdingKey}
-                    className="border border-border-subtle bg-bg-card p-4"
+                    className="rounded-lg border border-border-subtle bg-bg-card p-4"
                   >
                     {/* Header: token + holdings value */}
                     <div className="flex items-start justify-between gap-3">
@@ -122,20 +122,20 @@ export function HoldingsSection({
                     {/* Details grid */}
                     <div className="mt-4 grid grid-cols-2 gap-3 font-mono text-num-sm tabular">
                       <div>
-                        <p className="text-meta uppercase text-text-muted">{t("portfolio.price")}</p>
+                        <p className="text-meta text-text-muted">{t("portfolio.price")}</p>
                         <p className="text-text-primary">
                           <PriceFlash value={item.currentPrice}>{formatUsdPrice(item.currentPrice)}</PriceFlash>
                           <span className="ml-1"><Change24hBadge value={item.change24h} /></span>
                         </p>
                       </div>
                       <div>
-                        <p className="text-meta uppercase text-text-muted">{t("portfolio.avgCost")}</p>
+                        <p className="text-meta text-text-muted">{t("portfolio.avgCost")}</p>
                         <p className="text-text-primary">
                           {formatUsdPrice(item.avgCost)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-meta uppercase text-text-muted">
+                        <p className="text-meta text-text-muted">
                           {t("portfolio.unrealizedPL")}
                         </p>
                         <p
@@ -154,7 +154,7 @@ export function HoldingsSection({
                         </p>
                       </div>
                       <div>
-                        <p className="text-meta uppercase text-text-muted">
+                        <p className="text-meta text-text-muted">
                           {t("portfolio.realizedPL")}
                         </p>
                         <p
@@ -170,13 +170,13 @@ export function HoldingsSection({
                         </p>
                       </div>
                       <div>
-                        <p className="text-meta uppercase text-text-muted">{t("portfolio.fees")}</p>
+                        <p className="text-meta text-text-muted">{t("portfolio.fees")}</p>
                         <p className="text-text-primary">
                           {item.totalFees > 0 ? mask(formatUsd(item.totalFees)) : "-"}
                         </p>
                       </div>
                       <div>
-                        <p className="text-meta uppercase text-text-muted">{t("portfolio.held")}</p>
+                        <p className="text-meta text-text-muted">{t("portfolio.held")}</p>
                         <div className="pt-1">{getHeldDurationBadge(item.firstBuyDate)}</div>
                       </div>
                     </div>
@@ -242,31 +242,31 @@ export function HoldingsSection({
                 <caption className="sr-only">{t("portfolio.holdings")}</caption>
                 <thead>
                   <tr className="border-b border-border text-text-muted">
-                    <th scope="col" className="pb-2 pr-4 font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-meta font-normal">
                       {t("portfolio.token")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.price")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.holdings")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.avgCost")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.unrealizedPL")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.realizedPL")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.fees")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-center font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-center text-meta font-normal">
                       {t("portfolio.held")}
                     </th>
-                    <th scope="col" className="pb-2 text-center font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 text-center text-meta font-normal">
                       {t("portfolio.actions")}
                     </th>
                   </tr>

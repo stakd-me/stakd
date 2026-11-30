@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 // a calendar block, info carries no judgement, and neutral is a mode
 // label that is neither good nor bad.
 const pillVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[11px] leading-4",
+  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium leading-5",
   {
     variants: {
       tone: {
@@ -28,7 +28,7 @@ const pillVariants = cva(
       { tone: "caution", bordered: true, class: "border-status-caution-border" },
       { tone: "danger", bordered: true, class: "border-status-negative-border" },
     ],
-    defaultVariants: { tone: "neutral", bordered: true },
+    defaultVariants: { tone: "neutral", bordered: false },
   }
 );
 
@@ -41,7 +41,7 @@ interface StatusPillProps
 export function StatusPill({
   tone,
   icon,
-  bordered = true,
+  bordered = false,
   className,
   children,
   ...props

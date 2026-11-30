@@ -133,7 +133,7 @@ export default function AllocationHistoryPage() {
       {showTrendChart && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-label uppercase">{t("allocationHistory.chartTitle")}</CardTitle>
+            <CardTitle>{t("allocationHistory.chartTitle")}</CardTitle>
             <p className="text-caption text-text-muted">
               {t("allocationHistory.chartHint")}
             </p>
@@ -149,7 +149,7 @@ export default function AllocationHistoryPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-label uppercase">{t("allocationHistory.tableTitle")}</CardTitle>
+          <CardTitle>{t("allocationHistory.tableTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           {sortedSnapshots.length === 0 ? (
@@ -176,13 +176,13 @@ export default function AllocationHistoryPage() {
                       key={snapshot.id}
                       className="border-b border-border-subtle py-3 last:border-b-0"
                     >
-                      <p className="font-mono text-meta uppercase text-text-muted">
+                      <p className="text-meta text-text-muted">
                         {formatAllocationUpdateDate(snapshot)}
                       </p>
                       <div className="mt-2 grid grid-cols-3 gap-2">
                         {symbols.map((symbol) => (
                           <span key={symbol}>
-                            <span className="block font-mono text-meta uppercase text-text-muted">
+                            <span className="block text-meta text-text-muted">
                               {symbol}
                             </span>
                             <span
@@ -219,7 +219,7 @@ export default function AllocationHistoryPage() {
                     <tr className="border-b border-border text-text-muted">
                       <th
                         scope="col"
-                        className="sticky left-0 z-10 bg-bg-card px-0 pb-2 pr-6 font-mono text-meta font-normal uppercase"
+                        className="sticky left-0 z-10 bg-bg-card px-0 pb-2 pr-6 text-meta font-normal"
                       >
                         {t("allocationHistory.update")}
                       </th>
@@ -227,7 +227,7 @@ export default function AllocationHistoryPage() {
                         <th
                           key={symbol}
                           scope="col"
-                          className="px-4 pb-2 text-right font-mono text-meta font-normal uppercase"
+                          className="px-4 pb-2 text-right text-meta font-normal"
                         >
                           {symbol}
                         </th>

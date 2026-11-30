@@ -11,7 +11,8 @@ import {
   Filler,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
-import { formatUsd, formatCompactUsd } from "@/lib/utils";
+import { formatSignedUsd, formatCompactUsd } from "@/lib/utils";
+import { axisTicks, crosshairPlugin, hoverOptions, tooltipBase } from "@/components/charts/chart-kit";
 import { useChartTheme, withAlpha } from "@/hooks/use-chart-theme";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePrivacy } from "@/hooks/use-privacy";
@@ -42,15 +43,14 @@ export const RealizedPlLineChart = memo(function RealizedPlLineChart({
   const isPositive = totalRealizedPL >= 0;
   const lineColor = isPositive ? chartTheme.positive : chartTheme.negative;
   const fillColor = withAlpha(lineColor, 0.12);
+  const hover = hoverOptions(chartTheme);
 
   return (
     <div className="h-64">
       <Line
+        plugins={[crosshairPlugin]}
         data={{
-          labels: timeline.map((p) => {
-            const d = new Date(p.date);
-            return `${d.getMonth() + 1}/${d.getDate()}`;
-          }),
+          labels: timeline.map((p) => formatDate(new Date(p.date), { month: "short", day: "numeric" })),
           datasets: [
             {
               data: timeline.map((p) => p.cumulativePL),
@@ -60,6 +60,8 @@ export const RealizedPlLineChart = memo(function RealizedPlLineChart({
               backgroundColor: fillColor,
               tension: 0.3,
               pointRadius: 0,
+              pointHoverRadius: 4,
+              pointBackgroundColor: lineColor,
               pointHitRadius: 10,
             },
           ],
@@ -67,39 +69,39 @@ export const RealizedPlLineChart = memo(function RealizedPlLineChart({
         options={{
           responsive: true,
           maintainAspectRatio: false,
+          interaction: hover.interaction,
+          hover: hover.hover,
           plugins: {
+            ...hover.plugins,
+            legend: { display: false },
             tooltip: {
-              backgroundColor: chartTheme.tooltipBg,
-              titleColor: chartTheme.tooltipText,
-              bodyColor: chartTheme.tooltipText,
-              borderColor: chartTheme.tooltipBorder,
-              borderWidth: 1,
-              cornerRadius: 8,
+              ...tooltipBase(chartTheme),
               callbacks: {
+                afterLabel: (item) => {
+                  const point = timeline[item.dataIndex];
+                  return point ? ` ${point.symbol}  ${mask(formatSignedUsd(point.pl))}` : "";
+                },
                 title: (items) => {
                   const idx = items[0].dataIndex;
                   const point = timeline[idx];
                   if (!point) return "";
                   return `${formatDate(new Date(point.date))} — ${point.symbol}`;
                 },
-                label: (item) => `${cumulativeLabel}: ${mask(formatUsd(item.raw as number))}`,
+                label: (item) => ` ${cumulativeLabel}  ${mask(formatSignedUsd(item.raw as number))}`,
               },
             },
           },
           scales: {
             x: {
-              grid: { color: chartTheme.gridColor },
-              ticks: {
-                color: chartTheme.tickColor,
-                font: { size: 12 },
-                maxTicksLimit: 8,
-              },
+              grid: { display: false },
+              border: { display: false },
+              ticks: { ...axisTicks(chartTheme), maxTicksLimit: 8, maxRotation: 0 },
             },
             y: {
               grid: { color: chartTheme.gridColor },
+              border: { display: false },
               ticks: {
-                color: chartTheme.tickColor,
-                font: { size: 12 },
+                ...axisTicks(chartTheme),
                 callback: (value) => mask(formatCompactUsd(value as number)),
               },
             },

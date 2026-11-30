@@ -11,7 +11,8 @@ import {
   Filler,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
-import { formatCompactUsd, formatCrypto, formatUsdPrice } from "@/lib/utils";
+import { formatCompactUsd, formatCrypto, formatPercent, formatUsdPrice } from "@/lib/utils";
+import { axisTicks, crosshairPlugin, hoverOptions, tooltipBase } from "@/components/charts/chart-kit";
 import { useChartTheme, withAlpha } from "@/hooks/use-chart-theme";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePrivacy } from "@/hooks/use-privacy";
@@ -81,33 +82,38 @@ export const AssetPriceChart = memo(function AssetPriceChart({
   }, [closes, markers, formatDate]);
 
   const markerColor = theme.tooltipText;
+  const line = theme.series[0];
+  const hover = hoverOptions(theme);
 
   return (
     <div className="h-72">
       <Line
+        plugins={[crosshairPlugin]}
         data={{
           labels,
           datasets: [
             {
               label: t("asset.price"),
               data: prices,
-              borderColor: theme.accent,
-              backgroundColor: withAlpha(theme.accent, 0.08),
+              borderColor: line,
+              backgroundColor: withAlpha(line, 0.08),
               borderWidth: 2,
               fill: true,
               tension: 0.2,
               pointRadius: 0,
-              pointHoverRadius: 3,
+              pointHoverRadius: 4,
               pointHitRadius: 6,
+              pointBackgroundColor: line,
               order: 3,
             },
             {
               label: t("asset.avgCost"),
               data: avgCost > 0 ? prices.map(() => avgCost) : [],
-              borderColor: theme.tickColor,
+              borderColor: theme.tooltipText,
               borderWidth: 1,
               borderDash: [4, 4],
               pointRadius: 0,
+              pointHoverRadius: 0,
               pointHitRadius: 0,
               fill: false,
               order: 2,
@@ -141,17 +147,13 @@ export const AssetPriceChart = memo(function AssetPriceChart({
         options={{
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: "nearest", intersect: false },
+          interaction: hover.interaction,
+          hover: hover.hover,
           plugins: {
+            ...hover.plugins,
             legend: { display: false },
             tooltip: {
-              backgroundColor: theme.tooltipBg,
-              titleColor: theme.tooltipText,
-              bodyColor: theme.tooltipText,
-              borderColor: theme.tooltipBorder,
-              borderWidth: 1,
-              cornerRadius: 4,
-              padding: 10,
+              ...tooltipBase(theme),
               filter: (item) => item.raw !== null && item.datasetIndex !== 1,
               callbacks: {
                 title: (items) => {
@@ -160,8 +162,16 @@ export const AssetPriceChart = memo(function AssetPriceChart({
                     ? formatDate(new Date(`${day}T00:00:00Z`), { month: "short", day: "numeric", year: "numeric" })
                     : "";
                 },
+                footer: (items) => {
+                  const price = prices[items[0]?.dataIndex ?? -1];
+                  if (!(avgCost > 0) || !price) return "";
+                  return t("charts.vsAvgCost", {
+                    avg: formatUsdPrice(avgCost),
+                    percent: formatPercent((price / avgCost - 1) * 100, { signed: true }),
+                  });
+                },
                 label: (item) => {
-                  if (item.datasetIndex === 0) return `${t("asset.close")}: ${formatUsdPrice(item.raw as number)}`;
+                  if (item.datasetIndex === 0) return ` ${t("asset.close")}  ${formatUsdPrice(item.raw as number)}`;
                   const direction = item.datasetIndex === 2 ? "in" : "out";
                   const list = markerAt.get(`${direction}:${item.dataIndex}`) ?? [];
                   return list.map(
@@ -173,14 +183,16 @@ export const AssetPriceChart = memo(function AssetPriceChart({
           },
           scales: {
             x: {
-              grid: { color: theme.gridColor },
-              ticks: { color: theme.tickColor, font: { size: 12 }, maxTicksLimit: 7 },
+              grid: { display: false },
+              border: { display: false },
+              ticks: { ...axisTicks(theme), maxTicksLimit: 7, maxRotation: 0 },
             },
             y: {
               grid: { color: theme.gridColor },
+              border: { display: false },
               ticks: {
-                color: theme.tickColor,
-                font: { size: 12 },
+                ...axisTicks(theme),
+                maxTicksLimit: 6,
                 callback: (value) =>
                   Math.abs(value as number) < 1 ? formatUsdPrice(value as number) : formatCompactUsd(value as number),
               },

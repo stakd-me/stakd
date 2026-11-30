@@ -243,7 +243,7 @@ export default function ReportsPage() {
         <div
           role="group"
           aria-label={t("reports.periodSelector")}
-          className="inline-flex max-w-full overflow-x-auto border border-border"
+          className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-xl border border-border bg-bg-input p-1"
         >
           {PERIOD_OPTIONS.map((option) => (
             <button
@@ -252,11 +252,11 @@ export default function ReportsPage() {
               onClick={() => setPeriod(option)}
               aria-pressed={period === option}
               className={cn(
-                "whitespace-nowrap border-r border-border-subtle px-3 py-1.5 font-mono text-num-sm last:border-r-0 max-md:min-h-control-lg",
+                "h-8 whitespace-nowrap rounded-md px-3 text-body font-medium max-md:h-11",
                 "transition-colors duration-[120ms] ease-out",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
                 period === option
-                  ? "bg-ink text-text-inverse"
+                  ? "bg-bg-muted text-text-primary"
                   : "text-text-muted hover:bg-bg-hover hover:text-text-primary"
               )}
             >
@@ -304,10 +304,10 @@ export default function ReportsPage() {
       </MetricBand>
 
       <div
-        className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border border-border px-5 py-3 font-mono text-num-sm tabular text-text-secondary"
+        className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg border border-border bg-bg-card px-5 py-3 font-mono text-num-sm tabular text-text-secondary"
         aria-label={t("reports.reconciliation")}
       >
-        <span className="font-mono text-meta uppercase text-text-muted">{t("reports.reconciliation")}</span>
+        <span className="text-meta text-text-muted">{t("reports.reconciliation")}</span>
         <span>
           {t("reports.startValue")} {mask(formatUsd(report.summary.startValueUsd))}
         </span>
@@ -497,7 +497,7 @@ function Leader({ label, leader }: { label: string; leader: PortfolioPeriodRepor
   const { mask } = usePrivacy();
   return (
     <div className="px-5 py-3 sm:[&+&]:border-l sm:[&+&]:border-border-subtle">
-      <div className="font-mono text-meta uppercase text-text-muted">{label}</div>
+      <div className="text-meta text-text-muted">{label}</div>
       {leader ? (
         <>
           <div className="mt-1 flex items-baseline gap-2">

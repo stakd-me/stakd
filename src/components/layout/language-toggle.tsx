@@ -5,6 +5,8 @@ import { usePreferencesStore } from "@/lib/store";
 import { useTranslation } from "@/hooks/use-translation";
 import { useClickOutside } from "@/hooks/use-click-outside";
 import type { Locale } from "@/i18n";
+import { iconButtonClass } from "@/lib/control-styles";
+import { cn } from "@/lib/utils";
 
 const LANGUAGE_OPTIONS: { code: Locale; label: string }[] = [
   { code: "en", label: "EN" },
@@ -28,7 +30,8 @@ export function LanguageToggle() {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setOpen((prev) => !prev)}
-        className="h-control-sm rounded-md border border-border-subtle px-2 font-mono text-[11px] uppercase text-text-secondary transition-colors duration-[120ms] ease-out hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page"
+        type="button"
+        className={cn(iconButtonClass, "font-mono text-[12px] font-medium")}
         aria-label={t("language.toggle")}
         title={t("language.toggle")}
         aria-haspopup="true"
@@ -37,12 +40,12 @@ export function LanguageToggle() {
         {locale.toUpperCase()}
       </button>
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-1 min-w-[64px] rounded-overlay border border-border bg-bg-input py-1 shadow-overlay">
+        <div className="absolute right-0 top-full z-50 mt-2 min-w-[72px] rounded-xl border border-border bg-bg-card p-1 shadow-overlay">
           {LANGUAGE_OPTIONS.map((option) => (
             <button
               key={option.code}
               type="button"
-              className={`block w-full px-3 py-1.5 text-left text-caption transition-colors hover:bg-bg-hover ${
+              className={`block w-full rounded-md px-3 py-2 text-left text-caption transition-colors hover:bg-bg-hover ${
                 option.code === locale
                   ? "text-text-primary"
                   : "text-text-subtle"

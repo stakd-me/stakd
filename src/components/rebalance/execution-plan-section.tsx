@@ -71,7 +71,7 @@ export function ExecutionPlanSection({ steps }: ExecutionPlanSectionProps) {
   return (
     <Card className="p-0">
       <CardHeader className="mb-0 border-b border-border px-5 py-3">
-        <CardTitle className="flex items-center gap-2 text-label uppercase">
+        <CardTitle className="flex items-center gap-2">
           <Play className="h-4 w-4" aria-hidden="true" />
           {t("rebalance.executionPlan")}
         </CardTitle>

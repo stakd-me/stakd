@@ -26,7 +26,7 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {eyebrow ? (
-          <div className="text-meta font-mono uppercase text-text-muted">{eyebrow}</div>
+          <div className="text-meta text-text-muted">{eyebrow}</div>
         ) : null}
         <h1 className="mt-1 text-display-lg text-text-primary">{title}</h1>
         {description ? (

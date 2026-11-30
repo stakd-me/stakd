@@ -1,10 +1,11 @@
 "use client";
 
-import { formatPercent } from "@/lib/utils";
+import { formatPercent, formatPoints } from "@/lib/utils";
+import { axisTicks, tooltipBase } from "@/components/charts/chart-kit";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AccessibleChartFrame } from "@/components/ui/accessible-chart-frame";
-import { useChartTheme } from "@/hooks/use-chart-theme";
+import { useChartTheme, withAlpha } from "@/hooks/use-chart-theme";
 import { useTranslation } from "@/hooks/use-translation";
 import {
   Chart as ChartJS,
@@ -43,7 +44,7 @@ export function TargetVsCurrentChartSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-label uppercase">{t("rebalance.targetVsCurrent")}</CardTitle>
+        <CardTitle>{t("rebalance.targetVsCurrent")}</CardTitle>
       </CardHeader>
       <CardContent>
         <AccessibleChartFrame
@@ -58,47 +59,58 @@ export function TargetVsCurrentChartSection({
                   {
                     label: t("rebalance.targetLabel"),
                     data: chartData.map((datum) => datum.Target),
-                    backgroundColor: chartTheme.series[0],
-                    borderRadius: 0,
+                    backgroundColor: withAlpha(chartTheme.tickColor, 0.45),
+                    borderRadius: 6,
+                    maxBarThickness: 28,
                   },
                   {
                     label: t("rebalance.currentLabel"),
                     data: chartData.map((datum) => datum.Current),
-                    backgroundColor: chartTheme.series[1],
-                    borderRadius: 0,
+                    backgroundColor: chartTheme.series[0],
+                    borderRadius: 6,
+                    maxBarThickness: 28,
                   },
                 ],
               }}
               options={{
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
                 plugins: {
                   legend: {
-                    labels: { color: chartTheme.tickColor },
+                    labels: {
+                      color: chartTheme.tickColor,
+                      usePointStyle: true,
+                      pointStyle: "circle",
+                      boxWidth: 8,
+                      boxHeight: 8,
+                      font: { family: chartTheme.fontSans, size: 12 },
+                    },
                   },
                   tooltip: {
-                    backgroundColor: chartTheme.tooltipBg,
-                    titleColor: chartTheme.tooltipText,
-                    bodyColor: chartTheme.tooltipText,
-                    borderColor: chartTheme.tooltipBorder,
-                    borderWidth: 1,
-                    cornerRadius: 8,
+                    ...tooltipBase(chartTheme),
                     callbacks: {
+                      footer: (items) => {
+                        const datum = chartData[items[0]?.dataIndex ?? -1];
+                        if (!datum) return "";
+                        return t("charts.drift", { points: formatPoints(datum.Current - datum.Target, 1, true) });
+                      },
                       label: (item) =>
-                        `${item.dataset.label}: ${formatPercent(item.raw as number, { digits: 1 })}`,
+                        ` ${item.dataset.label}  ${formatPercent(item.raw as number, { digits: 1 })}`,
                     },
                   },
                 },
                 scales: {
                   x: {
-                    grid: { color: chartTheme.gridColor },
-                    ticks: { color: chartTheme.tickColor, font: { size: 12 } },
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: { color: chartTheme.tickColor, font: { family: chartTheme.fontSans, size: 12 } },
                   },
                   y: {
                     grid: { color: chartTheme.gridColor },
+                    border: { display: false },
                     ticks: {
-                      color: chartTheme.tickColor,
-                      font: { size: 12 },
+                      ...axisTicks(chartTheme),
                       callback: (value) => `${value}%`,
                     },
                   },

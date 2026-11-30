@@ -16,6 +16,7 @@ const valueVariants = cva("mt-1.5 font-mono tabular", {
       md: "text-num-lg",
       // A two-up band on a phone leaves ~170px per figure; num-xl overflows it.
       lg: "text-num-lg md:text-num-xl",
+      hero: "text-num-xl md:text-num-2xl",
     },
   },
   defaultVariants: { tone: "neutral", size: "lg" },
@@ -58,8 +59,8 @@ export function Metric({
   className,
 }: MetricProps) {
   return (
-    <div className={cn("px-5 py-3.5", className)}>
-      <div className="font-mono text-meta uppercase text-text-muted">{label}</div>
+    <div className={cn("px-5 py-4", className)}>
+      <div className="text-meta text-text-muted">{label}</div>
       <div className={valueVariants({ tone, size })}>{value}</div>
       {sub ? (
         <div className={cn("mt-1 font-mono text-num-sm tabular", subToneClass[subTone])}>
@@ -85,16 +86,15 @@ const columnClass = {
 } as const;
 
 /**
- * Metrics are one outlined object divided by rules — not four separate
- * boxes with four separate borders.
+ * A run of metrics: one rounded surface per figure, laid out on a grid.
  */
 export function MetricBand({ children, columns = 4, className }: MetricBandProps) {
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-px border border-border bg-border-subtle",
+        "grid grid-cols-2 gap-3 md:gap-4",
         columnClass[columns],
-        "[&>*]:bg-bg-card",
+        "[&>*]:min-w-0 [&>*]:rounded-lg [&>*]:border [&>*]:border-border [&>*]:bg-bg-card [&>*]:shadow-card",
         className
       )}
     >

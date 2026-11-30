@@ -2,18 +2,15 @@ import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The Panel of the design system: a square region outlined in 1px
- * `border` (the strong rule), no shadow, padded by one step.
- *
- * In the light theme bg-card equals bg-page, so the outline is the only
- * thing making a panel visible — it is never dropped in favour of a fill.
+ * The surface of the design system: one step lighter than the page in
+ * dark, white on a grey page in light, 14px corners and a hairline edge.
  */
 export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
     return (
       <div
         ref={ref}
-        className={cn("rounded-md border border-border bg-bg-card p-5", className)}
+        className={cn("rounded-lg border border-border bg-bg-card p-5 shadow-card", className)}
         {...props}
       />
     );

@@ -129,7 +129,7 @@ export function ActionInbox({
 
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col gap-3 border border-border px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-card px-5 py-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <p className="text-body text-text-secondary">{t("dashboard.inboxEmpty")}</p>
         <Link href="/rebalance" className={buttonVariants({ variant: "outline", size: "sm" })}>
           <Scale className="h-4 w-4" aria-hidden="true" />
@@ -161,11 +161,11 @@ export function ActionInbox({
         ) : null
       }
     >
-      <ul>
+      <ul className="space-y-2">
         {visible.map((row) => (
           <li
             key={row.id}
-            className="flex items-start gap-3 border-b border-border-faint px-4 py-2.5 last:border-b-0"
+            className="flex items-start gap-3 rounded-lg bg-bg-input px-3.5 py-3"
           >
             <div className="flex min-w-0 grow flex-col gap-1.5 sm:flex-row sm:gap-3">
             <StatusPill tone={row.kindTone} className="mt-0.5 shrink-0 self-start">
@@ -185,7 +185,7 @@ export function ActionInbox({
               <button
                 type="button"
                 onClick={row.onDismiss}
-                className="-mr-1 shrink-0 p-1 text-text-muted transition-colors duration-[120ms] ease-out hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:min-h-control-lg max-md:min-w-control-lg"
+                className="-mr-1 shrink-0 rounded-md p-1 text-text-muted transition-colors duration-[120ms] ease-out hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:min-h-control-lg max-md:min-w-control-lg"
                 aria-label={t("alertRules.dismiss")}
               >
                 <X className="mx-auto h-3.5 w-3.5" aria-hidden="true" />
@@ -195,7 +195,7 @@ export function ActionInbox({
         ))}
       </ul>
       {rows.length > MAX_ROWS ? (
-        <p className="border-t border-border-faint px-4 py-2 text-caption text-text-muted">
+        <p className="px-2 pt-2 text-caption text-text-muted">
           {t("common.more", { count: String(rows.length - MAX_ROWS) })}
         </p>
       ) : null}

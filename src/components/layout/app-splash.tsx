@@ -14,7 +14,7 @@ export function AppSplash() {
         {t("nav.title")}
       </div>
       <div className="h-px w-40 bg-border" />
-      <div className="font-mono text-meta uppercase text-text-muted">
+      <div className="text-meta text-text-muted">
         {t("common.loading")}
       </div>
     </div>

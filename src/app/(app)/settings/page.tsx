@@ -4,7 +4,9 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionNavigator, SectionPanel } from "@/components/ui/section-navigator";
-import { Save } from "lucide-react";
+import { LogOut, Save } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { useLogout } from "@/hooks/use-logout";
 import { useTranslation } from "@/hooks/use-translation";
 import { useVaultStore } from "@/lib/store";
 import { AboutSection } from "@/components/settings/about-section";
@@ -26,7 +28,11 @@ export default function SettingsPage() {
   const { t } = useTranslation();
   const vault = useVaultStore((s) => s.vault);
 
-  const [activeSection, setActiveSection] = useState<SettingsSection>("security");
+  // "/settings#alert-rules" (from the dashboard and token page) opens the alerts.
+  const [activeSection, setActiveSection] = useState<SettingsSection>(() =>
+    typeof window !== "undefined" && window.location.hash === "#alert-rules" ? "preferences" : "security"
+  );
+  const logout = useLogout();
 
   const {
     form,
@@ -131,11 +137,28 @@ export default function SettingsPage() {
       <SectionPanel baseId={sectionsBaseId} value={activeSection}>
         {showSecuritySection && <PassphraseSection />}
 
+        {showSecuritySection && (
+          <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-heading text-text-primary">{t("common.logout")}</h2>
+              <p className="mt-1 text-body text-text-secondary">{t("settings.logoutHelp")}</p>
+            </div>
+            <Button variant="outline" onClick={logout}>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              {t("common.logout")}
+            </Button>
+          </Card>
+        )}
+
         {showStrategySection && (
           <RebalanceSettingsSection form={form} setField={setField} />
         )}
 
-        {showAlertsSection && <AlertRulesSection holdingSymbols={holdingSymbols} />}
+        {showAlertsSection && (
+          <div id="alert-rules" className="scroll-mt-24">
+            <AlertRulesSection holdingSymbols={holdingSymbols} />
+          </div>
+        )}
 
         {showDataSection && <DangerZoneSection />}
 

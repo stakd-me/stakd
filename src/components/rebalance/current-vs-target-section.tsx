@@ -151,7 +151,7 @@ export function CurrentVsTargetSection({
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <CardTitle className="text-label uppercase">{t("rebalance.currentVsTarget")}</CardTitle>
+            <CardTitle>{t("rebalance.currentVsTarget")}</CardTitle>
             {hasConcentrationAlerts && (
               <span className="flex items-center gap-1.5 rounded-sm border border-status-caution-border bg-status-caution-soft px-2 py-0.5 font-mono text-[11px] leading-4 text-status-caution">
                 <ShieldAlert className="h-3 w-3" />

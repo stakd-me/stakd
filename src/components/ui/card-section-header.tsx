@@ -25,7 +25,7 @@ export function CardSectionHeader({
         <div className="min-w-0 space-y-1">
           <CardTitle
             className={cn(
-              "text-label uppercase",
+              "text-heading",
               icon ? "flex items-center gap-2" : "",
               titleClassName
             )}

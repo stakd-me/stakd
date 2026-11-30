@@ -79,7 +79,7 @@ export function DataTable<T>({
                 key={column.key}
                 scope="col"
                 className={cn(
-                  "px-3 pb-2 font-mono text-meta font-normal uppercase text-text-muted first:pl-5 last:pr-5",
+                  "px-3 pb-2 text-meta font-normal text-text-muted first:pl-5 last:pr-5",
                   alignClass(column.align)
                 )}
               >
@@ -145,7 +145,7 @@ export function DataTable<T>({
               <div className="mt-1.5 grid grid-cols-3 gap-2">
                 {meta.map((column) => (
                   <span key={column.key}>
-                    <span className="block font-mono text-meta uppercase text-text-muted">
+                    <span className="block text-meta text-text-muted">
                       {column.mobileLabel ?? column.header}
                     </span>
                     <span

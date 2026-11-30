@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 const bannerVariants = cva("", {
   variants: {
     tone: {
-      info: "border-status-info-border",
-      success: "border-status-positive-border",
-      warning: "border-status-warning-border",
-      danger: "border-status-negative-border",
+      info: "border-transparent bg-status-info-soft",
+      success: "border-transparent bg-status-positive-soft",
+      warning: "border-transparent bg-status-warning-soft",
+      danger: "border-transparent bg-status-negative-soft",
     },
   },
   defaultVariants: { tone: "info" },

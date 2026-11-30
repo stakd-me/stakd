@@ -22,7 +22,7 @@ export function StrategyCard({ form, setField }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-label uppercase">
+        <CardTitle className="flex items-center gap-2">
           <Scale className="h-4 w-4" aria-hidden="true" />
           {t("settings.sectionStrategy")}
         </CardTitle>
