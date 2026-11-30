@@ -56,7 +56,7 @@ export function TokenGroupsSection({
     if (status === "partial") {
       return "border border-status-warning-border bg-status-warning-soft text-status-warning";
     }
-    return "border border-border bg-bg-muted text-text-muted";
+    return "rounded-sm border border-border bg-bg-muted text-text-muted";
   };
 
   const getMemberTrackingLabel = (status: "tracked" | "requested" | "untracked") => {

@@ -254,25 +254,25 @@ export const TransactionsSection = memo(function TransactionsSection({
                 <caption className="sr-only">{t("portfolio.transactionHistory")}</caption>
                 <thead>
                   <tr className="border-b border-border text-text-muted">
-                    <th scope="col" className="pb-2 pr-4 font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-meta font-normal">
                       {t("common.date")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-meta font-normal">
                       {t("portfolio.type")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-meta font-normal">
                       {t("portfolio.token")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.qty")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("portfolio.price")}
                     </th>
-                    <th scope="col" className="pb-2 pr-4 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 pr-4 text-right text-meta font-normal">
                       {t("common.total")}
                     </th>
-                    <th scope="col" className="pb-2 text-right font-mono text-meta font-normal uppercase">
+                    <th scope="col" className="pb-2 text-right text-meta font-normal">
                       {t("portfolio.actions")}
                     </th>
                   </tr>

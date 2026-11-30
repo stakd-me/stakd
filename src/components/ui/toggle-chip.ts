@@ -6,7 +6,7 @@ import { cva } from "class-variance-authority";
  */
 export const toggleChipVariants = cva(
   [
-    "inline-flex items-center justify-center gap-1.5 border font-semibold",
+    "inline-flex items-center justify-center gap-1.5 rounded-md border font-semibold",
     "transition-colors duration-[120ms] ease-out",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page",
   ],
@@ -15,7 +15,7 @@ export const toggleChipVariants = cva(
       active: {
         true: "border-accent bg-accent-soft text-text-primary",
         false:
-          "border-border-subtle bg-transparent text-text-muted hover:bg-bg-hover hover:text-text-primary",
+          "border-border bg-bg-input text-text-muted hover:bg-bg-hover hover:text-text-primary",
       },
       size: {
         lg: "h-control-lg text-body",

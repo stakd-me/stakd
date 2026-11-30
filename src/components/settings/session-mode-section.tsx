@@ -86,7 +86,7 @@ export function SessionModeSection() {
 
   return (
     <div className="space-y-4">
-      <div className="border border-border-subtle bg-bg-inset p-4">
+      <div className="rounded-lg border border-border-subtle bg-bg-input p-4">
         <p className="text-body font-semibold text-text-primary">
           {t("settings.sessionSecurity")}
         </p>

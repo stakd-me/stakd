@@ -42,7 +42,9 @@ export function useAlertEngine({
     if (rules.length === 0) return [];
 
     const holdingsPL: Record<string, { unrealizedPLPercent: number; currentValue: number }> = {};
+    const prices: Record<string, number> = {};
     for (const item of breakdown) {
+      if (item.currentPrice > 0) prices[item.symbol.toUpperCase()] = item.currentPrice;
       holdingsPL[item.symbol.toUpperCase()] = {
         unrealizedPLPercent: item.unrealizedPLPercent,
         currentValue: item.value,
@@ -64,6 +66,7 @@ export function useAlertEngine({
       marketPhase: marketSignal?.composite.phase ?? null,
       stablecoinPercent,
       totalValueUsd,
+      prices,
     });
   }, [rules, breakdown, totalValueUsd, marketSignal, stablecoinSymbols]);
 

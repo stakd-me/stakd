@@ -6,7 +6,7 @@ import { AuthScreen } from "@/components/auth-screen";
 import { AppBar } from "@/components/layout/app-bar";
 import { AppSplash } from "@/components/layout/app-splash";
 import { BottomTabs } from "@/components/layout/bottom-tabs";
-import { NavRail } from "@/components/layout/nav-rail";
+import { CommandPalette } from "@/components/layout/command-palette";
 import { PriceErrorStrip } from "@/components/layout/price-error-strip";
 import { useTranslation } from "@/hooks/use-translation";
 import { useVaultAutosave } from "@/hooks/use-vault-autosave";
@@ -76,26 +76,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-bg-page text-text-secondary">
+    <div className="flex min-h-screen flex-col bg-bg-page text-text-secondary">
       <WeeklyAllocationSnapshotRecorder />
       <PortfolioSnapshotRecorder />
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:border focus:border-border focus:bg-bg-card focus:px-3 focus:py-2 focus:text-body focus:text-text-primary"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:border-border focus:bg-bg-card focus:px-3 focus:py-2 focus:text-body focus:text-text-primary"
       >
         {t("nav.skipToContent")}
       </a>
-      <NavRail />
-      <div className="flex min-w-0 grow flex-col">
-        <AppBar />
-        <main id="main" className="grow overflow-auto p-4 md:p-6">
-          <div className="mx-auto w-full max-w-content">
-            <PriceErrorStrip />
-            {children}
-          </div>
-        </main>
-        <BottomTabs />
-      </div>
+      <AppBar />
+      <main id="main" className="grow px-4 pb-28 pt-5 md:px-7 md:pb-12 md:pt-7">
+        <div className="mx-auto w-full max-w-content">
+          <PriceErrorStrip />
+          {children}
+        </div>
+      </main>
+      <BottomTabs />
+      <CommandPalette />
     </div>
   );
 }

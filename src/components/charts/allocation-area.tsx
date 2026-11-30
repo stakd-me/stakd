@@ -12,6 +12,7 @@ import {
   Filler,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
+import { axisTicks, crosshairPlugin, hoverOptions, tooltipBase } from "@/components/charts/chart-kit";
 import { useChartTheme } from "@/hooks/use-chart-theme";
 import { useTranslation } from "@/hooks/use-translation";
 import type { AllocationTrend } from "@/lib/services/allocation-history";
@@ -83,12 +84,15 @@ export const AllocationAreaChart = memo(function AllocationAreaChart({
   return (
     <div className="h-72">
       <Line
+        plugins={[crosshairPlugin]}
         data={{ labels, datasets }}
         options={{
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
+          interaction: hoverOptions(chartTheme).interaction,
+          hover: hoverOptions(chartTheme).hover,
           plugins: {
+            ...hoverOptions(chartTheme).plugins,
             legend: {
               display: true,
               position: "bottom",
@@ -102,38 +106,25 @@ export const AllocationAreaChart = memo(function AllocationAreaChart({
               },
             },
             tooltip: {
-              backgroundColor: chartTheme.tooltipBg,
-              titleColor: chartTheme.tooltipText,
-              bodyColor: chartTheme.tooltipText,
-              borderColor: chartTheme.tooltipBorder,
-              borderWidth: 1,
-              cornerRadius: 8,
-              padding: 10,
+              ...tooltipBase(chartTheme),
+              itemSort: (a, b) => (b.raw as number) - (a.raw as number),
               callbacks: {
                 label: (item) =>
-                  `${item.dataset.label}: ${(item.raw as number).toFixed(2)}%`,
+                  ` ${item.dataset.label}  ${(item.raw as number).toFixed(1)}%`,
               },
             },
           },
           scales: {
             x: {
               grid: { color: chartTheme.gridColor },
-              ticks: {
-                color: chartTheme.tickColor,
-                font: { size: 12 },
-                maxTicksLimit: 10,
-              },
+              ticks: { ...axisTicks(chartTheme), maxTicksLimit: 10, maxRotation: 0 },
             },
             y: {
               stacked: true,
               min: 0,
-              suggestedMax: 100,
+              max: 100,
               grid: { color: chartTheme.gridColor },
-              ticks: {
-                color: chartTheme.tickColor,
-                font: { size: 12 },
-                callback: (value) => `${value}%`,
-              },
+              ticks: { ...axisTicks(chartTheme), callback: (value) => `${value}%` },
             },
           },
         }}

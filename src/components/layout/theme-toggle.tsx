@@ -3,6 +3,7 @@
 import { useTheme } from "next-themes";
 import { Sun, Moon } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
+import { iconButtonClass } from "@/lib/control-styles";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -12,14 +13,14 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className="flex h-control-sm w-control-sm items-center justify-center rounded-md border border-border-subtle text-text-secondary transition-colors duration-[120ms] ease-out hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page"
+      className={iconButtonClass}
       aria-label={t("theme.toggle")}
       title={t("theme.toggle")}
     >
       {resolvedTheme === "dark" ? (
-        <Sun className="h-[15px] w-[15px]" aria-hidden="true" />
+        <Sun className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <Moon className="h-[15px] w-[15px]" aria-hidden="true" />
+        <Moon className="h-4 w-4" aria-hidden="true" />
       )}
     </button>
   );

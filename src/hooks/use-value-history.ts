@@ -10,6 +10,7 @@ import {
   reconstructValueHistory,
   type ValueHistoryPoint,
 } from "@/lib/services/value-history";
+import { BTC_ID } from "@/lib/services/insights";
 
 interface DailyResponse {
   closes: Record<string, [string, number][]>;
@@ -21,7 +22,11 @@ export interface ValueHistory {
   source: "rebuilt" | "snapshots";
   unpriced: string[];
   isLoading: boolean;
+  /** Daily closes per CoinGecko id, BTC always included (for the benchmark and betas). */
+  closes: Record<string, [string, number][]>;
 }
+
+const EMPTY_CLOSES: Record<string, [string, number][]> = {};
 
 /**
  * Daily portfolio value, rebuilt from the transaction log so there are no
@@ -42,9 +47,13 @@ export function useValueHistory(
     [vault.transactions, vault.manualEntries, stablecoins]
   );
 
+  // BTC is always fetched: the benchmark line and the betas are measured against it.
+  const fetchIds = useMemo(() => (ids.includes(BTC_ID) ? ids : [...ids, BTC_ID]), [ids]);
+  const hasLog = vault.transactions.length > 0 || vault.manualEntries.length > 0;
+
   const query = useQuery<DailyResponse["closes"]>({
-    queryKey: ["prices-daily", ids.join(",")],
-    enabled: ids.length > 0,
+    queryKey: ["prices-daily", fetchIds.join(",")],
+    enabled: hasLog,
     staleTime: 60 * 60 * 1000,
     gcTime: 6 * 60 * 60 * 1000,
     retry: 1,
@@ -55,14 +64,13 @@ export function useValueHistory(
         ? 2 * 60 * 1000
         : false,
     queryFn: async () => {
-      const res = await apiFetch(`/api/prices/daily?ids=${encodeURIComponent(ids.join(","))}`);
+      const res = await apiFetch(`/api/prices/daily?ids=${encodeURIComponent(fetchIds.join(","))}`);
       if (!res.ok) throw new Error("Failed to fetch daily prices");
       const data: DailyResponse = await res.json();
       return data.closes ?? {};
     },
   });
 
-  const hasLog = vault.transactions.length > 0 || vault.manualEntries.length > 0;
   const closes = query.data;
   // Stablecoin-only portfolios need no closes at all.
   const ready = hasLog && (ids.length === 0 || closes !== undefined);
@@ -80,12 +88,19 @@ export function useValueHistory(
   }, [ready, vault.transactions, vault.manualEntries, stablecoins, closes, currentTotal]);
 
   if (rebuilt && rebuilt.points.length > 0) {
-    return { points: rebuilt.points, source: "rebuilt", unpriced: rebuilt.unpriced, isLoading: false };
+    return {
+      points: rebuilt.points,
+      source: "rebuilt",
+      unpriced: rebuilt.unpriced,
+      isLoading: false,
+      closes: closes ?? EMPTY_CLOSES,
+    };
   }
   return {
     points: snapshotHistory,
     source: "snapshots",
     unpriced: [],
     isLoading: hasLog && ids.length > 0 && query.isLoading,
+    closes: closes ?? EMPTY_CLOSES,
   };
 }

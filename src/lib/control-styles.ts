@@ -18,3 +18,11 @@ export const controlBaseClass = cn(
   "aria-[invalid=true]:border-status-negative aria-[invalid=true]:focus-visible:ring-status-negative/30",
   "disabled:cursor-not-allowed disabled:border-border-subtle disabled:text-text-dim"
 );
+
+/** A square icon button in the top bar and toolbars. */
+export const iconButtonClass = cn(
+  "flex h-control-md w-control-md shrink-0 items-center justify-center rounded-md border border-border bg-bg-card text-text-secondary",
+  "transition-colors duration-[120ms] ease-out hover:bg-bg-hover hover:text-text-primary",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page",
+  "max-md:h-control-lg max-md:w-control-lg"
+);

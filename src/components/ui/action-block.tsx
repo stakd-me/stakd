@@ -12,9 +12,8 @@ interface ActionBlockProps {
 }
 
 /**
- * The loud half of Callout, and the only component allowed the 8px ink
- * spine. At most one per screen — it is the thing the dashboard exists to
- * show, and it sits above the charts, not below them.
+ * The loud half of Callout. At most one per screen — it is the thing the
+ * dashboard exists to show, and it sits above the charts, not below them.
  */
 export function ActionBlock({
   title,
@@ -24,12 +23,11 @@ export function ActionBlock({
   className,
 }: ActionBlockProps) {
   return (
-    <div className={cn("flex items-stretch border-2 border-border bg-bg-card", className)}>
-      <div className="w-2 shrink-0 bg-ink" aria-hidden="true" />
-      <div className="min-w-0 grow">
-        <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+    <div className={cn("rounded-lg border border-border bg-bg-card shadow-card", className)}>
+      <div className="min-w-0">
+        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
           <div className="min-w-0 grow">
-            <div className="text-body font-semibold text-text-primary">{title}</div>
+            <div className="text-heading text-text-primary">{title}</div>
             {detail ? (
               <div className="mt-1 font-mono text-num-sm tabular text-text-secondary">
                 {detail}
@@ -38,7 +36,7 @@ export function ActionBlock({
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
-        {children ? <div className="border-t border-border-subtle">{children}</div> : null}
+        {children ? <div className="px-3 pb-3">{children}</div> : null}
       </div>
     </div>
   );

@@ -33,7 +33,7 @@ export function AccessibleChartFrame({
       <p id={summaryId} className="sr-only">
         {summary}
       </p>
-      <div aria-hidden="true">
+      <div aria-hidden="true" className="flex min-h-0 grow flex-col">
         {children}
       </div>
     </figure>

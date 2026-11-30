@@ -134,12 +134,12 @@ export function ImportReviewModal({
                 </caption>
                 <thead>
                   <tr className="border-b border-border text-text-muted">
-                    <th scope="col" className="px-2 py-1 text-left font-mono text-meta font-normal uppercase text-text-muted">#</th>
-                    <th scope="col" className="px-2 py-1 text-left font-mono text-meta font-normal uppercase text-text-muted">{t("common.date")}</th>
-                    <th scope="col" className="px-2 py-1 text-left font-mono text-meta font-normal uppercase text-text-muted">{t("portfolio.type")}</th>
-                    <th scope="col" className="px-2 py-1 text-left font-mono text-meta font-normal uppercase text-text-muted">{t("portfolio.symbol")}</th>
-                    <th scope="col" className="px-2 py-1 text-left font-mono text-meta font-normal uppercase text-text-muted">{t("portfolio.quantity")}</th>
-                    <th scope="col" className="px-2 py-1 text-left font-mono text-meta font-normal uppercase text-text-muted">{t("portfolio.price")}</th>
+                    <th scope="col" className="px-2 py-1 text-left text-meta font-normal text-text-muted">#</th>
+                    <th scope="col" className="px-2 py-1 text-left text-meta font-normal text-text-muted">{t("common.date")}</th>
+                    <th scope="col" className="px-2 py-1 text-left text-meta font-normal text-text-muted">{t("portfolio.type")}</th>
+                    <th scope="col" className="px-2 py-1 text-left text-meta font-normal text-text-muted">{t("portfolio.symbol")}</th>
+                    <th scope="col" className="px-2 py-1 text-left text-meta font-normal text-text-muted">{t("portfolio.quantity")}</th>
+                    <th scope="col" className="px-2 py-1 text-left text-meta font-normal text-text-muted">{t("portfolio.price")}</th>
                   </tr>
                 </thead>
                 <tbody className="font-mono text-num-md tabular">

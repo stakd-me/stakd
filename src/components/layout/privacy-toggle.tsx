@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { usePrivacy } from "@/hooks/use-privacy";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { iconButtonClass } from "@/lib/control-styles";
 
 export function PrivacyToggle() {
   const { hidden, toggle } = usePrivacy();
@@ -17,17 +18,12 @@ export function PrivacyToggle() {
       aria-pressed={hidden}
       aria-label={label}
       title={label}
-      className={cn(
-        "flex h-control-sm w-control-sm items-center justify-center border border-border-subtle text-text-secondary",
-        "transition-colors duration-[120ms] ease-out hover:bg-bg-hover hover:text-text-primary",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page",
-        hidden && "border-accent text-accent"
-      )}
+      className={cn(iconButtonClass, hidden && "border-accent text-accent")}
     >
       {hidden ? (
-        <EyeOff className="h-[15px] w-[15px]" aria-hidden="true" />
+        <EyeOff className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <Eye className="h-[15px] w-[15px]" aria-hidden="true" />
+        <Eye className="h-4 w-4" aria-hidden="true" />
       )}
     </button>
   );

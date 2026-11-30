@@ -57,7 +57,7 @@ export function SectionNavigator<T extends string>({
           badge:
             option.badge ??
             (option.count !== undefined ? (
-              <span className="rounded-sm border border-border-subtle bg-bg-input px-1.5 font-mono text-[11px] leading-4 text-text-muted">
+              <span className="rounded-full bg-bg-hover px-1.5 font-mono text-[11px] leading-4 text-text-muted">
                 {option.count}
               </span>
             ) : undefined),

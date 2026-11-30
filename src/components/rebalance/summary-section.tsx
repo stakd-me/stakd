@@ -64,13 +64,13 @@ export function SummarySection({
   return (
     <Card className="p-0">
       <CardHeader className="mb-0 border-b border-border px-5 py-3">
-        <CardTitle className="flex items-center gap-2 text-label uppercase">
+        <CardTitle className="flex items-center gap-2">
           <Activity className="h-4 w-4" aria-hidden="true" />
           {t("rebalance.summary")}
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <MetricBand columns={5} className="border-0">
+      <CardContent className="p-4">
+        <MetricBand columns={5} className="[&>*]:bg-bg-input [&>*]:shadow-none">
           <Metric
             size="md"
             label={t("rebalance.totalTrades")}

@@ -10,6 +10,7 @@ import {
   Legend,
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
+import { axisTicks, tooltipBase } from "@/components/charts/chart-kit";
 import { useChartTheme } from "@/hooks/use-chart-theme";
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
@@ -29,7 +30,7 @@ export const CategoryBarChart = memo(function CategoryBarChart({
   const chartTheme = useChartTheme();
 
   return (
-    <div className="h-64">
+    <div style={{ height: Math.max(120, data.length * 44 + 40) }}>
       <Bar
         data={{
           labels: data.map((cb) => cb.category),
@@ -40,7 +41,9 @@ export const CategoryBarChart = memo(function CategoryBarChart({
               backgroundColor: data.map(
                 (_, index) => chartTheme.series[index % chartTheme.series.length]
               ),
-              borderRadius: 0,
+              borderRadius: 6,
+              borderSkipped: false,
+              maxBarThickness: 22,
             },
           ],
         }}
@@ -48,30 +51,26 @@ export const CategoryBarChart = memo(function CategoryBarChart({
           responsive: true,
           maintainAspectRatio: false,
           indexAxis: "y",
+          interaction: { mode: "index", intersect: false, axis: "y" },
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: chartTheme.tooltipBg,
-              titleColor: chartTheme.tooltipText,
-              bodyColor: chartTheme.tooltipText,
-              borderColor: chartTheme.tooltipBorder,
-              borderWidth: 1,
+              ...tooltipBase(chartTheme),
               callbacks: {
-                label: (item) => `${(item.raw as number).toFixed(1)}%`,
+                label: (item) => ` ${allocationLabel}  ${(item.raw as number).toFixed(1)}%`,
               },
             },
           },
           scales: {
             x: {
               grid: { color: chartTheme.gridColor },
-              ticks: {
-                color: chartTheme.tickColor,
-                callback: (v) => `${v}%`,
-              },
+              border: { display: false },
+              ticks: { ...axisTicks(chartTheme), callback: (v) => `${v}%` },
             },
             y: {
               grid: { display: false },
-              ticks: { color: chartTheme.tickColor, font: { size: 12 } },
+              border: { display: false },
+              ticks: { color: chartTheme.tickColor, font: { family: chartTheme.fontSans, size: 12 } },
             },
           },
         }}

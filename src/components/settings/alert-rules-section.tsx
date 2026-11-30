@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { useTranslation } from "@/hooks/use-translation";
 import type { TranslationKeys } from "@/i18n";
@@ -68,6 +69,9 @@ export function AlertRulesSection({ holdingSymbols = [] }: AlertRulesSectionProp
         break;
       case "stablecoin-reserve":
         newRule = { id, type, enabled: true };
+        break;
+      case "price-target":
+        newRule = { id, type, enabled: true, asset: "", direction: "below", price: 0 };
         break;
     }
 
@@ -134,7 +138,7 @@ export function AlertRulesSection({ holdingSymbols = [] }: AlertRulesSectionProp
             <div
               key={rule.id}
               className={cn(
-                "rounded-md border border-border-subtle bg-bg-input p-4",
+                "rounded-lg border border-border-subtle bg-bg-input p-4",
                 !rule.enabled && "opacity-50"
               )}
             >
@@ -225,6 +229,56 @@ export function AlertRulesSection({ holdingSymbols = [] }: AlertRulesSectionProp
                   </div>
                 )}
 
+                {rule.type === "price-target" && (
+                  <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr]">
+                    <FormField label={t("alertRules.asset")} htmlFor={`rule-asset-${rule.id}`}>
+                      <Input
+                        id={`rule-asset-${rule.id}`}
+                        value={rule.asset}
+                        onChange={(e) => updateRule(rule.id, { asset: e.target.value.toUpperCase() })}
+                        placeholder="ETH"
+                        className="uppercase"
+                      />
+                    </FormField>
+                    <FormField label={t("alertRules.direction")} htmlFor={`rule-direction-${rule.id}`}>
+                      <Select
+                        id={`rule-direction-${rule.id}`}
+                        value={rule.direction}
+                        onChange={(e) =>
+                          updateRule(rule.id, { direction: e.target.value === "above" ? "above" : "below" })
+                        }
+                      >
+                        <option value="below">{t("alertRules.directionBelow")}</option>
+                        <option value="above">{t("alertRules.directionAbove")}</option>
+                      </Select>
+                    </FormField>
+                    <FormField label={t("alertRules.targetPrice")} htmlFor={`rule-price-${rule.id}`}>
+                      <Input
+                        id={`rule-price-${rule.id}`}
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={rule.price || ""}
+                        onChange={(e) => updateRule(rule.id, { price: Number(e.target.value) })}
+                        className="font-mono tabular"
+                      />
+                    </FormField>
+                    <FormField
+                      label={t("alertRules.note")}
+                      htmlFor={`rule-note-${rule.id}`}
+                      hint={t("alertRules.noteHint")}
+                      className="sm:col-span-3"
+                    >
+                      <Input
+                        id={`rule-note-${rule.id}`}
+                        value={rule.note ?? ""}
+                        maxLength={140}
+                        onChange={(e) => updateRule(rule.id, { note: e.target.value })}
+                      />
+                    </FormField>
+                  </div>
+                )}
+
                 {rule.type === "buy-on-fear" && (
                   <FormField
                     label={t("alertRules.fearThreshold")}
@@ -276,6 +330,14 @@ export function AlertRulesSection({ holdingSymbols = [] }: AlertRulesSectionProp
           >
             <Plus className="mr-1.5 h-3.5 w-3.5" />
             {t("alertRules.addTakeProfit")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => addRule("price-target")}
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {t("alertRules.addPriceTarget")}
           </Button>
           <Button
             size="sm"

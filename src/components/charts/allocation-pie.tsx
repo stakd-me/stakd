@@ -8,6 +8,7 @@ import {
 } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
 import { formatUsd } from "@/lib/utils";
+import { tooltipBase } from "@/components/charts/chart-kit";
 import { useChartTheme } from "@/hooks/use-chart-theme";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -48,17 +49,11 @@ export const AllocationPieChart = memo(function AllocationPieChart({ data }: { d
             plugins: {
               legend: { display: false },
               tooltip: {
-                backgroundColor: chartTheme.tooltipBg,
-                titleColor: chartTheme.tooltipText,
-                bodyColor: chartTheme.tooltipText,
-                borderColor: chartTheme.tooltipBorder,
-                borderWidth: 1,
-                cornerRadius: 8,
-                padding: 10,
+                ...tooltipBase(chartTheme),
                 callbacks: {
                   label: (item) => {
                     const entry = data[item.dataIndex];
-                    return `${entry.symbol}: ${mask(formatUsd(entry.value))} (${entry.percent.toFixed(1)}%)`;
+                    return ` ${entry.symbol}  ${mask(formatUsd(entry.value))} (${entry.percent.toFixed(1)}%)`;
                   },
                 },
               },

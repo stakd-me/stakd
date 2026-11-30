@@ -49,8 +49,8 @@ export function GuideTOC({ items }: GuideTocProps) {
   const { t } = useTranslation();
 
   return (
-    <nav aria-label={t("guide.toc")} className="border border-border bg-bg-card p-3">
-      <p className="mb-2 px-2 font-mono text-meta uppercase text-text-muted">
+    <nav aria-label={t("guide.toc")} className="rounded-lg border border-border bg-bg-card p-3">
+      <p className="mb-2 px-2 text-meta text-text-muted">
         {t("guide.toc")}
       </p>
       {items.map((item, index) => (

@@ -98,7 +98,7 @@ export function SegmentedControl<T extends string>({
       role="tablist"
       aria-label={label}
       className={cn(
-        "flex gap-5 overflow-x-auto border-b border-border",
+        "flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-bg-input p-1",
         columnsClassName,
         className
       )}
@@ -122,12 +122,12 @@ export function SegmentedControl<T extends string>({
             onKeyDown={(event) => handleKeyDown(event, index)}
             onClick={() => onChange(option.value)}
             className={cn(
-              "-mb-px flex shrink-0 items-center gap-2 border-b-2 pb-2.5 text-body font-semibold max-md:min-h-control-lg",
+              "flex h-9 shrink-0 items-center gap-2 rounded-md px-3.5 text-body font-medium max-md:min-h-control-lg",
               "transition-colors duration-[120ms] ease-out",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
               isActive
-                ? "border-accent text-text-primary"
-                : "border-transparent text-text-muted hover:text-text-primary",
+                ? "bg-bg-muted text-text-primary"
+                : "text-text-muted hover:bg-bg-hover hover:text-text-primary",
               option.disabled && "cursor-not-allowed text-text-dim hover:text-text-dim"
             )}
           >

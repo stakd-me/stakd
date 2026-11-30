@@ -20,7 +20,7 @@ export function SlippageCard({ form, setField }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-label uppercase">{t("settings.slippageFees")}</CardTitle>
+        <CardTitle>{t("settings.slippageFees")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-body text-text-secondary">

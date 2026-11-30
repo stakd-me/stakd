@@ -137,7 +137,7 @@ export function StrategyPickerQuiz() {
     <Card>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
-          <p className="font-mono text-meta uppercase text-text-muted">
+          <p className="text-meta text-text-muted">
             {step + 1} / {questions.length}
           </p>
           {step > 0 && (

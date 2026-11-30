@@ -23,23 +23,25 @@ const SERIES_VARS = Array.from(
 // Used for the first paint and on the server. These are the dark values,
 // since dark is the default theme; the effect corrects them on mount.
 const FALLBACK = {
-  gridColor: "#232921",
-  tickColor: "#8d978a",
-  tooltipBg: "#0e100d",
-  tooltipText: "#edf1e9",
-  tooltipBorder: "#566052",
-  positive: "#4bd07e",
-  negative: "#ff7a6e",
-  accent: "#7d9bff",
+  gridColor: "#1e222b",
+  tickColor: "#8b93a3",
+  tooltipBg: "#1e222b",
+  tooltipText: "#f2f4f8",
+  tooltipBorder: "#313745",
+  positive: "#3ddc97",
+  negative: "#ff6b6b",
+  accent: "#d4ff5a",
+  fontSans: "Inter, system-ui, sans-serif",
+  fontMono: "'JetBrains Mono', ui-monospace, monospace",
   series: [
-    "#7d9bff",
-    "#4bd07e",
-    "#e9b949",
-    "#f0925a",
-    "#c08be8",
-    "#5bc9d8",
-    "#e87fa8",
-    "#9aa694",
+    "#8ab4ff",
+    "#3ddc97",
+    "#ffc857",
+    "#ff9f5a",
+    "#c49bff",
+    "#5fd4e0",
+    "#ff8fb8",
+    "#8b93a3",
   ],
 } as const;
 
@@ -53,6 +55,9 @@ export interface ChartTheme {
   positive: string;
   negative: string;
   accent: string;
+  /** Resolved font stacks for the canvas, which cannot read CSS variables. */
+  fontSans: string;
+  fontMono: string;
   /** The ONE categorical ordering. Index 7 is always the Others bucket. */
   series: readonly string[];
 }
@@ -76,6 +81,8 @@ function readTheme(isDark: boolean): ChartTheme {
     positive: readVar("--status-positive", FALLBACK.positive),
     negative: readVar("--status-negative", FALLBACK.negative),
     accent: readVar("--accent", FALLBACK.accent),
+    fontSans: `${readVar("--font-inter", "Inter")}, system-ui, sans-serif`,
+    fontMono: `${readVar("--font-jetbrains-mono", "'JetBrains Mono'")}, ui-monospace, monospace`,
     series: SERIES_VARS.map((name, i) => readVar(name, FALLBACK.series[i])),
   };
 }

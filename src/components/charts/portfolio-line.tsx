@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useMemo, memo } from "react";
+import { useMemo, memo } from "react";
 import {
   Chart as ChartJS,
   LineElement,
@@ -11,10 +11,11 @@ import {
   Filler,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
-import { formatUsd, formatCompactUsd } from "@/lib/utils";
+import { formatUsd, formatCompactUsd, formatSignedUsd, formatPercent } from "@/lib/utils";
 import { useChartTheme, withAlpha } from "@/hooks/use-chart-theme";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePrivacy } from "@/hooks/use-privacy";
+import { axisTicks, crosshairPlugin, hoverOptions, tooltipBase } from "@/components/charts/chart-kit";
 
 ChartJS.register(LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Filler);
 
@@ -23,118 +24,154 @@ interface HistoryData {
   value: number;
 }
 
-export const PortfolioLineChart = memo(function PortfolioLineChart({ data }: { data: HistoryData[] }) {
-  const { mask } = usePrivacy();
-  const chartTheme = useChartTheme();
-  const { t, formatDate } = useTranslation();
-  const chartRef = useRef<ChartJS<"line">>(null);
-  const sanitizedData = useMemo(
-    () =>
-      data.filter(
-        (point) =>
-          typeof point.date === "string" &&
-          point.date.length > 0 &&
-          Number.isFinite(point.value)
-      ),
-    [data]
-  );
-  const compactSeries = sanitizedData.length <= 2;
+interface PortfolioLineChartProps {
+  data: HistoryData[];
+  /** "If you had only held BTC", one value per point. */
+  benchmark?: number[] | null;
+  className?: string;
+}
 
-  // Force gradient update when data changes
-  useEffect(() => {
-    const chart = chartRef.current;
-    if (!chart) return;
-    const ctx = chart.ctx;
-    const area = chart.chartArea;
-    if (!area) return;
-    const gradient = ctx.createLinearGradient(0, area.top, 0, area.bottom);
-    gradient.addColorStop(0, withAlpha(chartTheme.accent, 0.3));
-    gradient.addColorStop(1, withAlpha(chartTheme.accent, 0));
-    chart.data.datasets[0].backgroundColor = gradient;
-    chart.update("none");
-  }, [sanitizedData, chartTheme.accent]);
+/**
+ * Portfolio value over time. Hover anywhere: the tooltip gives the day's
+ * value, the change since the start of the range and, when the benchmark is
+ * on, what holding only BTC would be worth that day.
+ */
+export const PortfolioLineChart = memo(function PortfolioLineChart({
+  data,
+  benchmark,
+  className = "h-64",
+}: PortfolioLineChartProps) {
+  const { mask } = usePrivacy();
+  const theme = useChartTheme();
+  const { t, formatDate } = useTranslation();
+
+  const points = useMemo(() => {
+    const out: { date: string; value: number; bench: number | null }[] = [];
+    data.forEach((point, i) => {
+      if (typeof point.date !== "string" || point.date.length === 0 || !Number.isFinite(point.value)) return;
+      const bench = benchmark?.[i];
+      out.push({ date: point.date, value: point.value, bench: typeof bench === "number" && Number.isFinite(bench) ? bench : null });
+    });
+    return out;
+  }, [data, benchmark]);
+  const compactSeries = points.length <= 2;
+  const showBenchmark = points.some((p) => p.bench !== null);
+  const line = theme.series[0];
 
   const labels = useMemo(
     () =>
-      sanitizedData.map((d) => {
+      points.map((d) => {
         const date = new Date(d.date);
         const sameYear = date.getFullYear() === new Date().getFullYear();
         return formatDate(
           date,
-          sameYear
-            ? { month: "numeric", day: "numeric" }
-            : { month: "numeric", day: "numeric", year: "2-digit" }
+          sameYear ? { month: "short", day: "numeric" } : { month: "short", year: "2-digit" }
         );
       }),
-    [sanitizedData, formatDate]
+    [points, formatDate]
   );
 
+  const first = points[0]?.value ?? 0;
+  const hover = hoverOptions(theme);
+
   return (
-    <div className="h-64">
+    <div className={className}>
       <Line
-        ref={chartRef}
+        plugins={[crosshairPlugin]}
         data={{
           labels,
           datasets: [
             {
               label: t("charts.portfolioValue"),
-              data: sanitizedData.map((d) => d.value),
-              borderColor: chartTheme.accent,
-              borderWidth: 2,
-              fill: true,
-              backgroundColor: withAlpha(chartTheme.accent, 0.1),
-              tension: 0.3,
+              data: points.map((d) => d.value),
+              borderColor: line,
+              borderWidth: 2.5,
+              fill: "origin",
+              backgroundColor: withAlpha(line, 0.08),
+              tension: 0.25,
               pointRadius: compactSeries ? 4 : 0,
-              pointHoverRadius: compactSeries ? 6 : 4,
-              pointBackgroundColor: chartTheme.accent,
-              pointBorderColor: chartTheme.accent,
-              pointBorderWidth: 1,
-              pointHitRadius: 10,
+              pointHoverRadius: 5,
+              pointBackgroundColor: line,
+              pointHoverBorderColor: theme.tooltipBg,
+              pointHoverBorderWidth: 2,
+              order: 1,
             },
+            ...(showBenchmark
+              ? [
+                  {
+                    label: t("charts.btcOnly"),
+                    data: points.map((d) => d.bench),
+                    borderColor: theme.tickColor,
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    fill: false,
+                    tension: 0.25,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    pointBackgroundColor: theme.tickColor,
+                    order: 2,
+                  },
+                ]
+              : []),
           ],
         }}
         options={{
           responsive: true,
           maintainAspectRatio: false,
+          interaction: hover.interaction,
+          hover: hover.hover,
           plugins: {
-            legend: {
-              display: false,
-            },
+            ...hover.plugins,
+            legend: { display: false },
             tooltip: {
-              backgroundColor: chartTheme.tooltipBg,
-              titleColor: chartTheme.tooltipText,
-              bodyColor: chartTheme.tooltipText,
-              borderColor: chartTheme.tooltipBorder,
-              borderWidth: 1,
-              cornerRadius: 8,
-              padding: 10,
+              ...tooltipBase(theme),
               callbacks: {
                 title: (items) => {
-                  if (items.length === 0) return "";
-                  const idx = items[0].dataIndex;
-                  const point = sanitizedData[idx];
-                  if (!point) return "";
-                  return formatDate(new Date(point.date), {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  });
+                  const point = points[items[0]?.dataIndex ?? -1];
+                  return point
+                    ? formatDate(new Date(point.date), { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+                    : "";
                 },
-                label: (item) =>
-                  `${t("charts.value")}: ${mask(formatUsd(item.raw as number))}`,
+                label: (item) => {
+                  const value = item.raw as number | null;
+                  if (value === null) return "";
+                  return ` ${item.dataset.label}  ${mask(formatUsd(value))}`;
+                },
+                footer: (items) => {
+                  const point = points[items[0]?.dataIndex ?? -1];
+                  if (!point) return "";
+                  const lines: string[] = [];
+                  if (first > 0 && items[0].dataIndex > 0) {
+                    const change = point.value - first;
+                    lines.push(
+                      t("charts.sinceRangeStart", {
+                        amount: mask(formatSignedUsd(change)),
+                        percent: formatPercent((change / first) * 100, { signed: true }),
+                      })
+                    );
+                  }
+                  if (point.bench !== null && point.bench > 0) {
+                    lines.push(
+                      t("charts.vsBtcOnly", { amount: mask(formatSignedUsd(point.value - point.bench)) })
+                    );
+                  }
+                  return lines;
+                },
               },
             },
           },
           scales: {
             x: {
-              grid: { color: chartTheme.gridColor },
-              ticks: { color: chartTheme.tickColor, font: { size: 12 }, maxTicksLimit: 8 },
+              grid: { display: false },
+              border: { display: false },
+              ticks: { ...axisTicks(theme), maxTicksLimit: 7, maxRotation: 0 },
             },
             y: {
-              grid: { color: chartTheme.gridColor },
+              grid: { color: theme.gridColor },
+              border: { display: false },
               ticks: {
-                color: chartTheme.tickColor,
-                font: { size: 12 },
+                ...axisTicks(theme),
+                maxTicksLimit: 5,
                 callback: (value) => mask(formatCompactUsd(value as number)),
               },
             },

@@ -467,7 +467,7 @@ function AddTransactionForm() {
   };
 
   const stepLabel = (index: number) => (
-    <span className="font-mono text-meta uppercase text-text-muted">
+    <span className="text-meta text-text-muted">
       {t("portfolioAdd.step", { index: String(index) })}
     </span>
   );
@@ -490,7 +490,7 @@ function AddTransactionForm() {
         <Card className="p-0">
           <div className="border-b border-border px-5 py-3">
             {stepLabel(1)}
-            <h2 className="text-label uppercase text-text-primary">
+            <h2 className="text-heading text-text-primary">
               {t("portfolioAdd.stepType")}
             </h2>
           </div>
@@ -516,7 +516,7 @@ function AddTransactionForm() {
         <Card className="p-0">
           <div className="border-b border-border px-5 py-3">
             {stepLabel(2)}
-            <h2 className="text-label uppercase text-text-primary">
+            <h2 className="text-heading text-text-primary">
               {t("portfolioAdd.stepToken")}
             </h2>
           </div>
@@ -658,7 +658,7 @@ function AddTransactionForm() {
         <Card className="p-0">
           <div className="border-b border-border px-5 py-3">
             {stepLabel(3)}
-            <h2 className="text-label uppercase text-text-primary">
+            <h2 className="text-heading text-text-primary">
               {t("portfolioAdd.stepAmount")}
             </h2>
           </div>
@@ -705,7 +705,7 @@ function AddTransactionForm() {
             </FormField>
 
             {totalCost > 0 && (
-              <MetricBand columns={2}>
+              <MetricBand columns={2} className="[&>*]:bg-bg-input [&>*]:shadow-none">
                 <Metric
                   label={t("portfolioAdd.totalCostLabel")}
                   value={formatUsd(totalCost)}
@@ -731,7 +731,7 @@ function AddTransactionForm() {
             className="flex w-full items-center gap-2 px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
           >
             <SlidersHorizontal className="h-4 w-4 text-text-muted" aria-hidden="true" />
-            <span className="text-label uppercase text-text-primary">
+            <span className="text-label text-text-primary">
               {t("portfolioAdd.advancedDetails")}
             </span>
             <ChevronDown

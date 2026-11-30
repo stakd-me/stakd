@@ -3,16 +3,16 @@ import { Info } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-// The quiet half of Callout: a bordered note over its tone's soft ground.
-// Prose stays text-primary/text-secondary so readability never depends on
-// a hue; only the icon and the border carry the tone.
-const noteVariants = cva("rounded-md border p-4", {
+// The quiet half of Callout: a note on its tone's soft ground. Prose stays
+// text-primary/text-secondary so readability never depends on a hue; only
+// the icon and the ground carry the tone.
+const noteVariants = cva("rounded-lg border border-transparent p-4", {
   variants: {
     tone: {
-      info: "border-status-info-border bg-status-info-soft",
-      warning: "border-status-warning-border bg-status-warning-soft",
-      caution: "border-status-caution-border bg-status-caution-soft",
-      danger: "border-status-negative-border bg-status-negative-soft",
+      info: "bg-status-info-soft",
+      warning: "bg-status-warning-soft",
+      caution: "bg-status-caution-soft",
+      danger: "bg-status-negative-soft",
     },
   },
   defaultVariants: { tone: "info" },
